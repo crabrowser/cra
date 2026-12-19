@@ -924,14 +924,14 @@ private struct AppleIntelligenceSymbolsHeader: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "sparkles").font(.system(size: Design.TypeSize.badge, weight: .semibold)).foregroundStyle(.purple)
-            Text(L10n.tr("Apple Intelligence")).font(.system(size: Design.TypeSize.caption, weight: .semibold)).foregroundStyle(ink.opacity(0.58))
+            Text(MaxProvider.selected.rawValue).font(.system(size: Design.TypeSize.caption, weight: .semibold)).foregroundStyle(ink.opacity(0.58))
             if asking { ProgressView().controlSize(.mini) }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
         .frame(height: 22)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(asking ? L10n.tr("Apple Intelligence, loading") : L10n.tr("Apple Intelligence"))
+        .accessibilityLabel(asking ? L10n.tr("\(MaxProvider.selected.rawValue), loading") : MaxProvider.selected.rawValue)
     }
 }
 
