@@ -2202,6 +2202,7 @@ struct TabRowModel: Equatable {
 }
 
 final class TabRowView: SidebarRowView, ArcTooltipTarget, NSTextFieldDelegate {
+    private(set) lazy var treeItemObservation = ObservationGate()
     private(set) var model: TabRowModel?
     private lazy var treeArrow = SidebarGlyphButton(symbol: "chevron.right", size: 16, iconSize: 10,
                                                     help: "", colors: colors) { [weak self] in
@@ -2218,7 +2219,8 @@ final class TabRowView: SidebarRowView, ArcTooltipTarget, NSTextFieldDelegate {
             let closed = m.tree?.isCollapsed == true
             let help = closed ? L10n.tr("Expand Branch") : L10n.tr("Collapse Branch")
             treeArrow.colors = colors
-            treeArrow.setSymbol(closed ? "chevron.right" : "chevron.down", iconSize: 10, help: help)
+            treeArrow.setSymbol(closed ? "chevron.right" : "chevron.down", iconSize: 10, help: help,
+                                animated: model?.tree != nil && !ReduceMotion.isOn)
             treeArrow.exposeAsButton(help)
             treeArrow.isHidden = false
         } else if model?.tree != nil { treeArrow.isHidden = true }
@@ -2328,7 +2330,7 @@ final class TabRowView: SidebarRowView, ArcTooltipTarget, NSTextFieldDelegate {
         if (m.subtitle == nil) != (model?.subtitle == nil) || m.depth != model?.depth || m.navigatedAway != model?.navigatedAway {
             needsLayout = true
         }
-        if m.tree != nil || model?.tree != nil { applyTree(m) }
+        if m.tree != model?.tree || (m.tree != nil && m.treeIndent != model?.treeIndent) { applyTree(m) }
         model = m
         renameSweep.update(effectToken: m.tidyRename?.token, editing: m.editing)
         if overIcon, !canReset { overIcon = false; stopWatchingFlags(); needsLayout = true }
