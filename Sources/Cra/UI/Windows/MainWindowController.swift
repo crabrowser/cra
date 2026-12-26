@@ -926,6 +926,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             // A click on the address field while it shows a Peek edits the Peek's address, as ⌘L there does (#648).
             if mode == .editURL, let peek = self?.sidebarPeek { peek.openCommandBar() } else { self?.openCommandBar(mode) }
         }
+        sidebarActions.newChildTab = { [weak self] id in self?.openCommandBar(.newTab, treeParent: id) }
+        sidebarActions.closeTreeTabs = { [weak self] ids in self?.closeTreeTabs(ids) }
         sidebarActions.newTabInGroup = { [weak self] group in self?.openCommandBar(.newTab, group: group) }
         sidebarActions.openAddressPanel = { [weak self] mode in
             if mode == .editURL, let peek = self?.sidebarPeek { peek.openCommandBar() } else { self?.openCommandBar(mode, fromSidebarAddress: true) }
