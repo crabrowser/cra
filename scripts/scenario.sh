@@ -100,6 +100,10 @@
 #   app dock                    a click on the copy's Dock icon: the Dock's item for it pressed through Accessibility
 #                               (scripts/front-app/dock.m), so the Dock and AppKit take their own reopen path, which
 #                               cra://debug?reopen=1 skips (requires screen) (#2069)
+#   stripes                     sharp stripes right behind the copy's browser window and 60 pt past it, another app's window
+#                               (scripts/live-blur/live-blur.swift), for expect-live-blur (requires screen)
+#   expect-live-blur <label>    a second of the display recorded: the stripes don't show through the sidebar's empty lower
+#                               part, and do beside the window. A screenshot has the blur even where the display lost it
 #   app panel [close]           another app's floating panel (scripts/front-app/panel.m) takes the keyboard while the copy
 #                               stays the active app, as a clipboard history or a launcher opened by its hotkey does; fails
 #                               unless it has the keyboard. `close` takes it away again, and fails when the copy had already
@@ -718,6 +722,7 @@ cleanup() {
   [ -n "${COVER:-}" ] && { kill "$COVER"; wait "$COVER"; } 2>/dev/null
   [ -n "${BYSTANDER:-}" ] && { kill "$BYSTANDER"; wait "$BYSTANDER"; } 2>/dev/null
   [ -n "${PANEL:-}" ] && { kill "$PANEL"; wait "$PANEL"; } 2>/dev/null
+  [ -n "${STRIPES:-}" ] && { kill "$STRIPES"; wait "$STRIPES"; } 2>/dev/null
   kill "$SERVER" "$STALLER" "$TRICKLER" "$WS_SERVER" 2>/dev/null
   cp "$DATA"/cra*.log "$OUT/" 2>/dev/null
   [ -f "$OUT/app/Cra.app/Contents/Info.plist" ] && chmod 644 "$OUT/app/Cra.app/Contents/Info.plist"
@@ -930,6 +935,26 @@ while IFS= read -r raw || [ -n "$raw" ]; do
         else
           problem "no cover window: $(cat "$OUT/cover.log")"
         fi
+      fi ;;
+    stripes|expect-live-blur)
+      grep -q '^requires screen' "$FILE" || { problem "$1: needs a scenario that requires the screen"; continue; }
+      helper live-blur live-blur-build.log "$ROOT/scripts/live-blur/live-blur.swift" xcrun swiftc -O -framework AppKit -framework AVFoundation
+      [ -x "$OUT/live-blur" ] || { problem "the live-blur helper did not build (live-blur-build.log)"; continue; }
+      if [ "$1" = stripes ]; then
+        # Again after another app was in front: its windows can lie over the first ones.
+        [ -n "${STRIPES:-}" ] && { kill "$STRIPES"; wait "$STRIPES"; } 2>/dev/null
+        : >"$OUT/stripes.log"
+        "$OUT/live-blur" stripes "$PID" >"$OUT/stripes.log" 2>&1 & STRIPES=$!
+        for _ in $(seq 1 50); do [ -s "$OUT/stripes.log" ] && break; sleep 0.1; done
+        grep -q '^stripes behind' "$OUT/stripes.log" || problem "no stripes: $(cat "$OUT/stripes.log")"
+        continue
+      fi
+      out=$("$OUT/live-blur" read "$PID" "$OUT/live-blur-${2:-}.mov")
+      echo "  ${2:-} $out"
+      # Lost, the stripes read about 32 under a white space at 82 %, and 0 with the blur; beside the window about 160.
+      if ! [[ "$out" =~ stripes=([0-9]+)\.[0-9]+\ beside=([0-9]+)\. ]]; then problem "live blur ${2:-}: $out"
+      elif [ "${BASH_REMATCH[2]}" -lt 80 ]; then problem "live blur ${2:-}: the stripes beside the window weren't recorded ($out)"
+      elif [ "${BASH_REMATCH[1]}" -ge 5 ]; then problem "live blur ${2:-}: the window behind shows sharp through the sidebar ($out)"
       fi ;;
     bystander)
       helper cover cover-build.log "$ROOT/scripts/cover-window/cover.m" clang -fobjc-arc -framework AppKit
