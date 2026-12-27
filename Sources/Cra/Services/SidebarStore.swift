@@ -73,27 +73,7 @@ final class SidebarStore {
         }
     }
 
-    var settings = AppSettings() {
-        didSet {
-            guard !isLoadingInitialState else { return }
-            // Deliver the disable edge inline, including master-switch/replacement and same-turn off/on.
-            if oldValue.askOnPage && !settings.askOnPage {
-                NotificationCenter.default.post(name: AskOnPage.disabledNotification, object: self)
-            }
-            if settings.treeTabsEnabled && !oldValue.treeTabsEnabled {
-                repairTreeLists(all: true)
-                touch()
-            }
-            scheduleSettingsSave()
-            changedHere()
-            if settings.tidyDownloads != oldValue.tidyDownloads { tidyDownloadsChanged(settings.tidyDownloads) }
-            if settings.tidyTabs != oldValue.tidyTabs { tidyTabsChanged(settings.tidyTabs) }
-            if settings.fiveSecondPreviews != oldValue.fiveSecondPreviews { fiveSecondPreviewsChanged(settings.fiveSecondPreviews) }
-            if settings.tidyTabTitles != oldValue.tidyTabTitles { tidyTabTitlesChanged(settings.tidyTabTitles) }
-            if settings.tidyGroupNames != oldValue.tidyGroupNames { tidyGroupNamesChanged(settings.tidyGroupNames) }
-            if settings.notifyMe != oldValue.notifyMe { notifyMeChanged(settings.notifyMe) }
-        }
-    }
+    var settings = AppSettings() { didSet { settingsDidChange(from: oldValue) } }
 
     @ObservationIgnored var fiveSecondPreviewsChanged: (Bool) -> Void = { _ in }
 
@@ -350,6 +330,26 @@ private final class SecondaryLoad: @unchecked Sendable {
 }
 
 extension SidebarStore {
+    private func settingsDidChange(from oldValue: AppSettings) {
+        guard !isLoadingInitialState else { return }
+        // Deliver the disable edge inline, including master-switch/replacement and same-turn off/on.
+        if oldValue.askOnPage && !settings.askOnPage {
+            NotificationCenter.default.post(name: AskOnPage.disabledNotification, object: self)
+        }
+        if settings.treeTabsEnabled && !oldValue.treeTabsEnabled {
+            repairTreeLists(all: true)
+            touch()
+        }
+        scheduleSettingsSave()
+        changedHere()
+        if settings.tidyDownloads != oldValue.tidyDownloads { tidyDownloadsChanged(settings.tidyDownloads) }
+        if settings.tidyTabs != oldValue.tidyTabs { tidyTabsChanged(settings.tidyTabs) }
+        if settings.fiveSecondPreviews != oldValue.fiveSecondPreviews { fiveSecondPreviewsChanged(settings.fiveSecondPreviews) }
+        if settings.tidyTabTitles != oldValue.tidyTabTitles { tidyTabTitlesChanged(settings.tidyTabTitles) }
+        if settings.tidyGroupNames != oldValue.tidyGroupNames { tidyGroupNamesChanged(settings.tidyGroupNames) }
+        if settings.notifyMe != oldValue.notifyMe { notifyMeChanged(settings.notifyMe) }
+    }
+
     var isSecondaryLoaded: Bool { secondaryLoad == nil }
 
     func whenSecondaryLoaded(_ body: @escaping @MainActor () -> Void) {
