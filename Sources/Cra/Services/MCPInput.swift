@@ -820,6 +820,7 @@ final class MCPInput {
           const inX = (br.left >= -0.5 && br.right <= vw + 0.5) || (br.width > vw && br.left <= 0 && br.right >= vw);
           const inY = (br.top >= -0.5 && br.bottom <= vh + 0.5) || (br.height > vh && br.top <= 0 && br.bottom >= vh);
           const inViewport = (br.width > 0 || br.height > 0) && inX && inY;
+          const spinNumber = n.getAttribute('role') === 'spinbutton' ? n.getAttribute('aria-valuenow') : null;
           let start = n.selectionStart, end = n.selectionEnd;
           if (plain) {
             const root = n.getRootNode();
@@ -831,7 +832,7 @@ final class MCPInput {
               start = Math.min(a.toString().length, b.toString().length); end = Math.max(a.toString().length, b.toString().length);
             } else if (!n.textContent) { start = 0; end = 0; }
           }
-          return {x,y,hasHitPoint:!!point,covered:point ? point.covered : true,inViewport,counts:this.counts,kind,editable:kind !== 'none',value,start,end,multiline:n instanceof HTMLTextAreaElement || kind === 'rich',focused:active === n,src:kind === 'frame' ? n.src : '',inputType,autocomplete,autofilled};
+          return {x,y,hasHitPoint:!!point,covered:point ? point.covered : true,inViewport,counts:this.counts,kind,editable:kind !== 'none',value,spinNumber,start,end,multiline:n instanceof HTMLTextAreaElement || kind === 'rich',focused:active === n,src:kind === 'frame' ? n.src : '',inputType,autocomplete,autofilled};
         }
         """, arguments: [editing, focused, hit])
         guard let value = (response["result"] as? [String: Any])?["value"] as? [String: Any] else {
@@ -1121,7 +1122,7 @@ final class MCPInput {
             case .none: break
             case .exact(let expected):
                 let state = try await inspect(editing: true, focused: true)
-                guard state["value"] as? String == expected else {
+                guard MCPFieldReadback.holds(expected, value: state["value"] as? String ?? "", spinNumber: state["spinNumber"] as? String) else {
                     throw Failure(message: "The field value differs from the requested edit (the page may have transformed or rejected input).")
                 }
                 preCounts = state["counts"] as? [String: Int]

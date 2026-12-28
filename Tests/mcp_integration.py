@@ -613,6 +613,14 @@ try:
     check("a clear button over text is refused", refusal["isError"]
           and refusal["structuredContent"]["input"]["reason"] == "not_visible"
           and value(evaluate(client, tab, "document.querySelector('#clear-button').dataset.clicked || ''"))["result"]["value"] == "", refusal)
+    # promise: #2999
+    # A spin button that keeps its text empty holds what was typed when its aria-valuenow says so; an hour it won't take is an error.
+    value(input_tool("page_fill", "#spin-hour", text="18"))
+    check("a spin button that keeps no text takes a number",
+          value(evaluate(client, tab, "document.querySelector('#spin-hour').ariaValueNow"))["result"]["value"] == "18")
+    evaluate(client, tab, "document.querySelector('#spin-hour').dataset.typed = ''")
+    refusal = input_tool("page_fill", "#spin-hour", text="77")["result"]
+    check("a number the spin button won't take is reported", refusal["isError"], refusal)
     check("rejects unsupported key", "error" in input_tool("page_press", "#name", key="F999"))
     check("rejects oversized text", "error" in input_tool("page_type", "#name", text="x" * 20001))
     value(input_tool("page_fill", "#multiline", text="first\nsecond"))

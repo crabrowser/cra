@@ -67,4 +67,19 @@ struct MCPFieldReadbackTests {
         }
         #expect(MCPFieldReadback.browserFillable(autocomplete: "", autofilled: true))
     }
+
+    /// Meta's post scheduler: the hour takes the keys, says 18 in `aria-valuenow` and keeps its own text empty.
+    @Test(.bug("https://github.com/crabrowser/cra/issues/2999")) func aSpinButtonThatKeepsNoTextHoldsItsNumber() {
+        #expect(MCPFieldReadback.holds("18", value: "", spinNumber: "18"))
+        #expect(MCPFieldReadback.holds("00", value: "", spinNumber: "0"), "the minutes")
+        #expect(MCPFieldReadback.holds("18", value: "18", spinNumber: nil), "any field, by its text")
+    }
+
+    @Test(.bug("https://github.com/crabrowser/cra/issues/2999")) func anEditThePageChangedOrRefusedIsStillADifference() {
+        #expect(!MCPFieldReadback.holds("77", value: "", spinNumber: "7"), "a number it wouldn't take")
+        #expect(!MCPFieldReadback.holds("18", value: "", spinNumber: nil), "not a spin button, or one that says no number")
+        #expect(!MCPFieldReadback.holds("18", value: "1018", spinNumber: "18"), "its own text says otherwise")
+        #expect(!MCPFieldReadback.holds("noon", value: "", spinNumber: "12"))
+        #expect(!MCPFieldReadback.holds("", value: "10", spinNumber: "10"), "not cleared")
+    }
 }

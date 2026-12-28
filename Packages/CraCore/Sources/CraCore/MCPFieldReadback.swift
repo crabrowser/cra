@@ -21,6 +21,16 @@ public struct MCPFieldReadback {
         autofilled || autocomplete.split(whereSeparator: { $0.isWhitespace }).contains { $0.lowercased() != "off" }
     }
 
+    /// Whether a field holds the `expected` text after typing: as its own `value`, or, for a spin button that keeps no text of
+    /// its own, as the number it says it is at (`aria-valuenow`). Meta's post scheduler takes the keys of its hour and minute
+    /// that way and draws the number beside the field, so its text stays empty after a good edit (#2999). `spinNumber` is nil
+    /// for any other field. A number that isn't the one asked for, held back or changed by the page, is still a difference.
+    public static func holds(_ expected: String, value: String, spinNumber: String?) -> Bool {
+        if value == expected { return true }
+        guard value.isEmpty, let spinNumber, let number = Double(spinNumber), let wanted = Double(expected) else { return false }
+        return number == wanted
+    }
+
     public mutating func touch(node: Int, document: String, value: String) {
         if self.document != document {
             self.document = document
