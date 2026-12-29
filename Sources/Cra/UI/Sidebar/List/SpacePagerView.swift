@@ -216,11 +216,16 @@ final class SpacePagerView: NSView {
         let moving = abs(shown - shown.rounded()) > 0.001
         func list(_ i: Int) -> UUID? { ids.indices.contains(i) ? store.space(ids[i])?.favoritesContainerID : nil }
         let shared = moving && list(left) != nil && list(left) == list(left + 1)
+        let focused = ids.firstIndex(of: store.focusedSpaceID(window: ui.windowID))
+        let keepFocused = shared && focused.map { i in
+            (i == left || i == left + 1)
+                && store.keptTabOnSpaceSwitch(to: ids[i == left ? left + 1 : left], window: ui.windowID) != nil
+        } == true
         for (i, id) in ids.enumerated() {
             guard let column = columns[id] else { continue }
             guard shared, i == left || i == left + 1 else { column.holdFavorites(shift: 0, shown: true); continue }
             let dx = column.frame.minX + strip.frame.minX
-            column.holdFavorites(shift: -dx, shown: i == Int(shown.rounded()))
+            column.holdFavorites(shift: -dx, shown: keepFocused ? i == focused : i == Int(shown.rounded()))
         }
     }
 

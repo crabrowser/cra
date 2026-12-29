@@ -1,0 +1,50 @@
+# promise: #3021
+# With Share Favorites across Spaces on, switching Spaces while viewing a shared Favorite keeps that Favorite selected
+# and on screen when the destination Space shares it (keyboard, direct switch and swipe), while Space-specific tabs and
+# Spaces on another profile still restore the destination Space's own last tab.
+budget rss=700 stalls50=10
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "sharedFavorites": true}
+seed sidebar.json {"version":1,"spaceOrder":["A0000000-0000-0000-0000-000000000001","A0000000-0000-0000-0000-000000000002","A0000000-0000-0000-0000-000000000003"],"spaces":[{"id":"A0000000-0000-0000-0000-000000000001","title":"Alpha","emoji":"🅰️","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","accent":"#8389FF","solid":true,"key":["#8389FF"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000011","pinnedContainerID":"C0000000-0000-0000-0000-000000000012","todayContainerID":"C0000000-0000-0000-0000-000000000013","createdAt":"2026-11-06T08:00:00Z"},{"id":"A0000000-0000-0000-0000-000000000002","title":"Beta","emoji":"🅱️","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","accent":"#8389FF","solid":true,"key":["#8389FF"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000021","pinnedContainerID":"C0000000-0000-0000-0000-000000000022","todayContainerID":"C0000000-0000-0000-0000-000000000023","createdAt":"2026-11-06T08:00:00Z"},{"id":"A0000000-0000-0000-0000-000000000003","title":"Work","emoji":"💼","theme":{"colors":["#203060","#203060"],"intensity":0.5,"noise":0,"appearance":"dark","accent":"#203060","solid":true,"key":["#203060"]},"favoritesContainerID":"C0000000-0000-0000-0000-000000000031","pinnedContainerID":"C0000000-0000-0000-0000-000000000032","todayContainerID":"C0000000-0000-0000-0000-000000000033","createdAt":"2026-11-06T08:00:00Z","profileID":"B0000000-0000-0000-0000-000000000001"}],"profiles":[{"id":"B0000000-0000-0000-0000-000000000001","name":"Work"}],"items":[{"id":"C0000000-0000-0000-0000-000000000011","children":["E0000000-0000-0000-0000-000000000001"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000012","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000013","children":["E0000000-0000-0000-0000-000000000002"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000021","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000022","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000023","children":["E0000000-0000-0000-0000-000000000003"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000031","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000003"}}}}},{"id":"C0000000-0000-0000-0000-000000000032","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000003"}}}}},{"id":"C0000000-0000-0000-0000-000000000033","children":["E0000000-0000-0000-0000-000000000004"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000003"}}}}},{"id":"E0000000-0000-0000-0000-000000000001","parentID":"C0000000-0000-0000-0000-000000000011","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"data:text/html,<title>SharedFav</title>fav","savedTitle":"SharedFav"}}}},{"id":"E0000000-0000-0000-0000-000000000002","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"data:text/html,<title>AlphaTab</title>alpha","savedTitle":"AlphaTab"}}}},{"id":"E0000000-0000-0000-0000-000000000003","parentID":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"data:text/html,<title>BetaTab</title>beta","savedTitle":"BetaTab"}}}},{"id":"E0000000-0000-0000-0000-000000000004","parentID":"C0000000-0000-0000-0000-000000000033","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"data:text/html,<title>WorkTab</title>work","savedTitle":"WorkTab"}}}}]}
+cra://debug?windowSize=1280x800
+# Select BetaTab in Beta and WorkTab in Work first.
+cra://debug?selectTab=WorkTab
+until-log cra://debug?selectedTab=init-work selected tab init-work: .*WorkTab
+cra://debug?selectTab=BetaTab
+until-log cra://debug?selectedTab=init-beta selected tab init-beta: .*BetaTab
+# Keyboard switch (nextSpace): Alpha viewing SharedFav -> Beta keeps SharedFav selected.
+cra://debug?focusSpace=Alpha
+cra://debug?selectTab=SharedFav
+until-log cra://debug?selectedTab=alpha-fav selected tab alpha-fav: .*SharedFav
+cra://action/nextSpace
+until-log cra://debug?currentSpace=key-beta current space key-beta: Beta
+until-log cra://debug?selectedTab=key-beta selected tab key-beta: .*SharedFav
+# Direct focusSpace (dock click / shortcut): Beta has BetaTab, Alpha views SharedFav -> Beta keeps SharedFav.
+cra://debug?selectTab=BetaTab
+until-log cra://debug?selectedTab=beta-reset1 selected tab beta-reset1: .*BetaTab
+cra://debug?focusSpace=Alpha
+cra://debug?selectTab=SharedFav
+until-log cra://debug?selectedTab=alpha-fav2 selected tab alpha-fav2: .*SharedFav
+cra://debug?focusSpace=Beta
+until-log cra://debug?currentSpace=click-beta current space click-beta: Beta
+until-log cra://debug?selectedTab=click-beta selected tab click-beta: .*SharedFav
+# Swipe switch: Beta has BetaTab, Alpha views SharedFav -> swipe to Beta keeps SharedFav.
+cra://debug?selectTab=BetaTab
+until-log cra://debug?selectedTab=beta-reset2 selected tab beta-reset2: .*BetaTab
+cra://debug?focusSpace=Alpha
+cra://debug?selectTab=SharedFav
+until-log cra://debug?selectedTab=alpha-fav3 selected tab alpha-fav3: .*SharedFav
+cra://debug?swipe=-30,6
+until-log cra://debug?currentSpace=swipe-beta current space swipe-beta: Beta
+until-log cra://debug?selectedTab=swipe-beta selected tab swipe-beta: .*SharedFav
+# Different profile: Beta viewing SharedFav -> Work restores WorkTab.
+cra://action/nextSpace
+until-log cra://debug?currentSpace=work current space work: Work
+until-log cra://debug?selectedTab=work selected tab work: .*WorkTab
+# Space-specific tab: Alpha viewing AlphaTab -> Beta (which has BetaTab) restores BetaTab.
+cra://debug?selectTab=BetaTab
+until-log cra://debug?selectedTab=beta-reset3 selected tab beta-reset3: .*BetaTab
+cra://debug?selectTab=AlphaTab
+until-log cra://debug?selectedTab=alpha-tab selected tab alpha-tab: .*AlphaTab
+cra://action/nextSpace
+until-log cra://debug?currentSpace=specific-beta current space specific-beta: Beta
+until-log cra://debug?selectedTab=specific-beta selected tab specific-beta: .*BetaTab

@@ -1,0 +1,3 @@
+#3021  Packages/CraCore/Tests/CraCoreTests/FavoritesSharingTests.swift::sharedFavoriteStaysSelectedAcrossSpaces  e12ec850cc4d
+#3021  Tests/Scenarios/shared-favorite-space-switch.scenario  21bcbf98381c
+#3021  Tests/StoreTests.swift::sharedFavoriteStaysSelectedAcrossSpaces  11847a0ebf63

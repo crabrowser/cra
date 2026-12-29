@@ -5306,15 +5306,31 @@ extension SidebarStore {
         touch()
     }
 
+    /// The tab a space switch from `window`'s current Space to `id` keeps on screen (#3021):
+    /// the current shared Favorite when the destination Space shares it and isn't locked.
+    func keptTabOnSpaceSwitch(to id: UUID, window: UUID? = nil) -> UUID? {
+        let w = self.window(window).id
+        let current = selectedTabID(window: w)
+        return FavoritesSharing.keptTabOnSpaceSwitch(
+            sharedFavorites: settings.sharedFavorites,
+            currentTab: current,
+            inDestinationSpace: current.map { isInSpace($0, id) } ?? false,
+            destinationLocked: isLocked(space: id))
+    }
+
     /// Two windows can have the same tab open; its page shows in the one in use
     /// (MainWindowController.refresh).
     func focusSpace(_ id: UUID, window: UUID? = nil) {
         let w = self.window(window).id
         guard spaces[id] != nil, id != focusedSpaceID(window: w), !isStandalone(window: w), !isStandalone(space: id) else { return }
+        let keep = keptTabOnSpaceSwitch(to: id, window: w)
         // The tab left on screen by a space switch was shown this session, as one left by picking another tab: ⌃Tab
         // keeps it (RecentTabOrder, #1576).
-        if let left = self.window(w).selectedTabPerSpace[focusedSpaceID(window: w)] { noteOnScreenSinceLaunch(left) }
-        updateWindow(w) { $0.focusedSpaceID = id }
+        if keep == nil, let left = self.window(w).selectedTabPerSpace[focusedSpaceID(window: w)] { noteOnScreenSinceLaunch(left) }
+        updateWindow(w) {
+            if let keep { $0.selectedTabPerSpace[id] = keep }
+            $0.focusedSpaceID = id
+        }
         revision &+= 1
     }
 

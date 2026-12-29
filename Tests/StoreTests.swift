@@ -182,6 +182,7 @@ enum StoreTests {
             { restoredTabGoesToTheSpaceItsRouteNames() },
             { sharedFavoritesKeepACopysIcon() },
             { selectSharedFavoriteInSpace() },
+            { sharedFavoriteStaysSelectedAcrossSpaces() },
             { removedFavoriteComesBackOnUndo() },
             { deletedEmptySpaceComesBackOnUndo() },
             { undoneSpaceForgetsARemovedContainer() },
@@ -5802,6 +5803,138 @@ enum StoreTests {
         store.removeFromFavorites(video)
         store.setFavoritesShared(false)
         store.deleteSpace(work)
+        store.deleteProfile(workProfile.id)
+    }
+
+    // promise: #3021
+    /// With Share Favorites across Spaces on, switching Spaces while viewing a shared Favorite keeps
+    /// that Favorite selected and on screen when the destination Space shares it (Arc). Space-specific
+    /// tabs, Spaces on another profile, locked Spaces and unshared Favorites restore the destination's
+    /// own last tab.
+    @MainActor
+    private static func sharedFavoriteStaysSelectedAcrossSpaces() {
+        let store = AppComposition(clock: ManualScheduler()).store
+        let spaceA = store.focusedSpaceID
+        for s in store.orderedSpaces where s.id != spaceA { store.deleteSpace(s.id) }
+        store.setProfile(nil, forSpace: spaceA)
+        let spaceB = store.createSpace(title: "Space B", emoji: "🅱️", focus: false).id
+        let spaceC = store.createSpace(title: "Space C", emoji: "🇨", focus: false).id
+        let workProfile = store.createProfile(name: "FavFocus Work")
+        let workSpace = store.createSpace(title: "Work", emoji: "💼", focus: false).id
+        store.setProfile(workProfile.id, forSpace: workSpace)
+        store.setFavoritesShared(true)
+
+        let fav = store.createTab(url: "https://example.com/shared-fav", in: spaceA, select: false).id
+        store.addToFavorites(fav, in: spaceA)
+        let tabA = store.createTab(url: "https://example.com/tab-a", in: spaceA, select: false).id
+        let tabB = store.createTab(url: "https://example.com/tab-b", in: spaceB, select: false).id
+        let pinnedB = store.createTab(url: "https://example.com/pinned-b", in: spaceB, select: false).id
+        store.moveItem(pinnedB, to: store.space(spaceB)!.pinnedContainerID, index: nil)
+        let workTab = store.createTab(url: "https://example.com/work-tab", in: workSpace, select: false).id
+
+        // Repro from #3021: Space B has a Today tab selected; Space A views a Favorite; switching to
+        // Space B keeps the Favorite selected instead of restoring Space B's Today tab.
+        store.selectTab(tabB)
+        store.focusSpace(spaceA)
+        store.selectTab(fav)
+        store.focusSpace(spaceB)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == fav,
+               "switching Spaces while viewing a shared Favorite keeps it selected over a Today tab")
+
+        // Same when Space B's last selected tab was a Pinned tab, and via offset switching (swipe/keys).
+        store.selectTab(pinnedB)
+        store.focusSpace(spaceA)
+        store.selectTab(fav)
+        store.focusSpace(offset: 1)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == fav,
+               "offset space switch while viewing a shared Favorite keeps it selected over a Pinned tab")
+
+        // Switching to a same-profile Space with no prior tab also keeps the Favorite selected.
+        store.focusSpace(spaceC)
+        expect(store.focusedSpaceID == spaceC && store.selectedTabID == fav,
+               "switching to a same-profile Space with no selected tab keeps the shared Favorite")
+
+        // Switching to a Space on another profile restores that Space's own tab.
+        store.selectTab(workTab)
+        store.focusSpace(spaceA)
+        store.selectTab(fav)
+        store.focusSpace(workSpace)
+        expect(store.focusedSpaceID == workSpace && store.selectedTabID == workTab,
+               "switching to a Space on another profile restores that Space's last tab")
+
+        // Space-specific tabs (Today or Pinned) still restore the destination Space's last tab.
+        store.focusSpace(spaceB)
+        store.selectTab(tabB)
+        store.focusSpace(spaceA)
+        store.selectTab(tabA)
+        store.focusSpace(spaceB)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == tabB,
+               "switching Spaces while viewing a Space-specific Today tab restores the destination Space's tab")
+
+        // A shared Favorite split keeps the active pane selected across same-profile Spaces.
+        let pane1 = store.createTab(url: "https://example.com/split-fav-1", in: spaceA, select: false).id
+        let pane2 = store.createTab(url: "https://example.com/split-fav-2", in: spaceA, select: false).id
+        let split = store.createSplit(with: [pane1, pane2])!
+        store.addToFavorites(split.id, in: spaceA)
+        store.focusSpace(spaceB)
+        store.selectTab(tabB)
+        store.focusSpace(spaceA)
+        store.selectTab(pane2)
+        store.focusSpace(spaceB)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == pane2,
+               "switching Spaces while viewing a shared Favorite split keeps the active pane selected")
+
+        // Locked destination Space keeps its own remembered tab intact instead of overwriting it.
+        store.focusSpace(spaceB)
+        store.selectTab(tabB)
+        store.setLocked(true, forSpace: spaceB)
+        store.focusSpace(spaceA)
+        store.selectTab(fav)
+        store.focusSpace(spaceB)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == nil,
+               "a locked destination Space still shows no tab while locked")
+        store.unlock(space: spaceB)
+        expect(store.selectedTabID == tabB,
+               "unlocking the destination Space restores its own tab instead of the shared Favorite")
+        store.setLocked(false, forSpace: spaceB)
+
+        // Switching away from a locked source Space does not carry its hidden Favorite into Space B.
+        store.focusSpace(spaceB)
+        store.selectTab(tabB)
+        store.focusSpace(spaceA)
+        store.selectTab(fav)
+        store.setLocked(true, forSpace: spaceA)
+        store.focusSpace(spaceB)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == tabB,
+               "switching away from a locked Space does not leak its hidden Favorite into the destination Space")
+        store.setLocked(false, forSpace: spaceA)
+
+        // Two windows stay independent: only the switching window keeps the Favorite in Space B.
+        let otherWindow = store.addWindow(spaceID: spaceB, frame: nil).id
+        store.selectTab(tabB, window: otherWindow)
+        store.focusSpace(spaceB)
+        store.selectTab(pinnedB)
+        store.focusSpace(spaceA)
+        store.selectTab(fav)
+        store.focusSpace(spaceB)
+        expect(store.selectedTabID == fav && store.selectedTabID(window: otherWindow) == tabB,
+               "keeping the Favorite applies only to the window that switched Spaces")
+        store.removeWindow(otherWindow)
+
+        // With Share Favorites off, each Space has its own copy and switching restores Space B's tab.
+        store.setFavoritesShared(false)
+        store.focusSpace(spaceB)
+        store.selectTab(tabB)
+        store.focusSpace(spaceA)
+        let ownFav = store.children(of: store.space(spaceA)!.favoritesContainerID).first { $0.isTab }!.id
+        store.selectTab(ownFav)
+        store.focusSpace(spaceB)
+        expect(store.focusedSpaceID == spaceB && store.selectedTabID == tabB,
+               "with Share Favorites off, switching Spaces restores the destination Space's tab")
+
+        store.deleteSpace(spaceB)
+        store.deleteSpace(spaceC)
+        store.deleteSpace(workSpace)
         store.deleteProfile(workProfile.id)
     }
 

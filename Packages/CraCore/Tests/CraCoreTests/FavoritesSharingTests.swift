@@ -171,4 +171,23 @@ struct FavoritesSharingTests {
         ], lists: [])
         #expect(plan.duplicateOrder == [f[1], f[2]], "in sidebar order, so the second Space's look comes before the third's")
     }
+
+    /// #3021: with Share Favorites across Spaces on, switching Spaces while viewing a shared Favorite
+    /// keeps it selected when the destination Space shares it; Space-specific tabs, other profiles,
+    /// locked Spaces and unshared Favorites restore the destination's own last tab.
+    @Test(.bug("https://github.com/crabrowser/cra/issues/3021"))
+    func sharedFavoriteStaysSelectedAcrossSpaces() {
+        let fav = UUID()
+        #expect(FavoritesSharing.keptTabOnSpaceSwitch(sharedFavorites: true, currentTab: fav, inDestinationSpace: true) == fav,
+                "shared Favorite belonging to the destination Space stays selected")
+        #expect(FavoritesSharing.keptTabOnSpaceSwitch(sharedFavorites: false, currentTab: fav, inDestinationSpace: true) == nil,
+                "sharing off restores the destination Space's tab")
+        #expect(FavoritesSharing.keptTabOnSpaceSwitch(sharedFavorites: true, currentTab: fav, inDestinationSpace: false) == nil,
+                "a Space-specific tab or another profile's Favorite restores the destination Space's tab")
+        #expect(FavoritesSharing.keptTabOnSpaceSwitch(sharedFavorites: true, currentTab: nil, inDestinationSpace: true) == nil,
+                "no current tab restores the destination Space's tab")
+        #expect(FavoritesSharing.keptTabOnSpaceSwitch(sharedFavorites: true, currentTab: fav, inDestinationSpace: true,
+                                                      destinationLocked: true) == nil,
+                "a locked destination Space keeps its own remembered tab")
+    }
 }

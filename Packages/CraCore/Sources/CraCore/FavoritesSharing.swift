@@ -165,6 +165,17 @@ public enum FavoritesSharing {
         return "split " + homes.joined(separator: " ")
     }
 
+    /// Switching Spaces while viewing a shared Favorite keeps that Favorite selected when the
+    /// destination Space shares it, as in Arc (#3021); Space-specific tabs, Spaces on another
+    /// profile and locked Spaces restore the destination's own last tab.
+    public static func keptTabOnSpaceSwitch(sharedFavorites: Bool,
+                                            currentTab: UUID?,
+                                            inDestinationSpace: Bool,
+                                            destinationLocked: Bool = false) -> UUID? {
+        guard sharedFavorites, !destinationLocked, inDestinationSpace else { return nil }
+        return currentTab
+    }
+
     private static func index(_ items: [Entry], into start: [String: UUID]) -> [String: UUID] {
         var out = start
         for e in items { if let k = e.key, out[k] == nil { out[k] = e.id } }
