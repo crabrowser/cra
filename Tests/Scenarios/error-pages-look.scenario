@@ -1,0 +1,6 @@
+# The pages Chromium makes itself for an error have Cra's look (engine/chromium/patches/cra-error-pages.patch): its
+# button, and everything in the middle. The page without internet is in offline-game.
+budget rss=900 stalls50=10
+
+cra://open?url=http://127.0.0.1:45999/
+until-log cra://debug?cdp=Runtime.evaluate&params={"expression":"'refused:'+[getComputedStyle(document.querySelector('#reload-button')).borderRadius,getComputedStyle(document.querySelector('h1')).textAlign,document.querySelector('.error-code').textContent].join()"} "value":"refused:10px,center,ERR_CONNECTION_REFUSED"

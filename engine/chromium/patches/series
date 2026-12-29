@@ -143,3 +143,5 @@ cra-side-panel-entry-missing.patch
 cra-occluded-page-picture.patch
 cra-occluded-picture-cap.patch
 cra-zero-refresh-interval.patch
+cra-error-pages.patch
+cra-offline-game.patch
