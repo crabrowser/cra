@@ -1,0 +1,10 @@
+# The page without internet has a game of its own (engine/chromium/patches/cra-offline-game.patch) that nothing on it
+# shows: the space bar brings it over the page's lines, and Esc gives the page back.
+budget rss=900 stalls50=10
+
+cra://open?url=chrome://network-error/-106
+until-log cra://debug?cdp=Runtime.evaluate&params={"expression":"'rest:'+[getComputedStyle(document.querySelector('#stack-game')).visibility,document.querySelectorAll('.runner-canvas').length,getComputedStyle(document.querySelector('#content')).opacity].join()"} "value":"rest:hidden,0,1"
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))"}
+until-log cra://debug?cdp=Runtime.evaluate&params={"expression":"'plays:'+[getComputedStyle(document.querySelector('#stack-game')).visibility,getComputedStyle(document.querySelector('#content')).opacity].join()"} "value":"plays:visible,0"
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}))"}
+until-log cra://debug?cdp=Runtime.evaluate&params={"expression":"'back:'+[getComputedStyle(document.querySelector('#stack-game')).visibility,getComputedStyle(document.querySelector('#content')).opacity].join()"} "value":"back:hidden,1"
