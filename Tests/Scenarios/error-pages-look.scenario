@@ -1,0 +1,8 @@
+# The pages Chromium makes itself for an error have Cra's look (engine/chromium/patches/cra-error-pages.patch): its
+# button, and everything in the middle. A site that refuses, then the page without internet, which keeps the dinosaur.
+budget rss=900 stalls50=10
+
+cra://open?url=http://127.0.0.1:45999/
+until-log cra://debug?cdp=Runtime.evaluate&params={"expression":"'refused:'+[getComputedStyle(document.querySelector('#reload-button')).borderRadius,getComputedStyle(document.querySelector('h1')).textAlign,document.querySelector('.error-code').textContent].join()"} "value":"refused:10px,center,ERR_CONNECTION_REFUSED"
+cra://open?url=chrome://network-error/-106
+until-log cra://debug?cdp=Runtime.evaluate&params={"expression":"r=document.querySelector('.runner-container').getBoundingClientRect(),'offline:'+[document.querySelectorAll('.runner-canvas').length,Math.abs(r.x+r.width/2-document.documentElement.clientWidth/2)<1].join()"} "value":"offline:1,true"
