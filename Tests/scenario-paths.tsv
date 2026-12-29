@@ -72,3 +72,4 @@
 ^(Packages/CraCore/Sources/CraCore/Little(ChromeTint|ChromeTones|StripTones)|Sources/Cra/UI/Windows/LittleToolbarView)\.swift	little-window-strip-theme,little-window-space-color
 ^engine/chromium/patches/cra-(occluded-page-picture|occluded-picture-cap|page-compositor|page-picture)\.patch	covered-page-keeps-picture,covered-tabs-give-gpu-back,covered-windows-keep-two-pictures,hidden-tabs-give-gpu-back
 ^engine/chromium/patches/cra-zero-refresh-interval\.patch	screen-refresh-too-short
+^engine/chromium/patches/cra-error-pages\.patch	error-pages-look
