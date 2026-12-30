@@ -48,6 +48,14 @@ public enum MCPAgentAccess: Equatable, Sendable {
 }
 
 public enum MCPAgents {
+    /// A shared interpreter's signature cannot identify the script it runs.
+    public static func sharedRuntime(path: String?, signingID: String?) -> Bool {
+        let names = ["node", "nodejs", "bun", "deno", "python", "ruby", "perl", "java", "php", "osascript", "sh", "zsh", "bash", "fish"]
+        return [path.map { ($0 as NSString).lastPathComponent }, signingID].compactMap { $0?.lowercased() }.contains { name in
+            names.contains { name == $0 || name.hasSuffix("." + $0) } || name.hasPrefix("python") || name.hasPrefix("ruby")
+        }
+    }
+
     /// The same agent keeps one identity across its updates: a signed launcher by team, so a
     /// new Claude Code version isn't a new agent; an unsigned one by its path.
     public static func identity(clientName: String, signer: String) -> String {

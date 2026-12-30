@@ -29,6 +29,7 @@ final class MCPServer {
     /// Launch-only `-mcpAllowsRepl YES` override for test runs (never persisted to `mcp.json`; cleared if the user turns the switch off).
     private var allowsReplForRun = MCPServer.launchArgument("mcpAllowsRepl")
 
+    @ObservationIgnored private var runtimeGrants: [String: Set<String>] = [:]
     @ObservationIgnored private var asking: [String: AppDialog] = [:]
 
     @ObservationIgnored private var identities: [Int32: String] = [:]
@@ -1170,7 +1171,14 @@ extension MCPServer {
         identities[client] = id
         if approvesAgentsForRun { return true }
         let display = MCPAgents.displayName(name)
-        let access = MCPAgents.access(for: id, in: agents, approvesAgents: settings.approvesAgents)
+        // A shared interpreter identifies many programs. Remember Allow for this launcher run only.
+        let shared = MCPAgents.sharedRuntime(path: peer.path, signingID: peer.signingID)
+        guard !shared || !peer.launcher.isEmpty else {
+            completion(MCPProtocol.content("Cra couldn't identify the launcher process.", failed: true))
+            return false
+        }
+        var access = MCPAgents.access(for: id, in: agents, approvesAgents: settings.approvesAgents)
+        if shared, access == .allow, !settings.approvesAgents, runtimeGrants[id]?.contains(peer.launcher) != true { access = .ask }
         if isFirstCheckForConnection, access != .ask,
            let updated = MCPAgents.updatingMetadata(for: id, path: peer.path, signingID: peer.signingID, in: settings.agents) {
             settings.agents = updated
@@ -1181,13 +1189,13 @@ extension MCPServer {
             completion(MCPProtocol.content("The user didn't allow \(display) to use Cra. They can change that in Settings ▸ AI ▸ Agents.", failed: true))
             return false
         case .ask:
-            ask(id: id, name: display, via: peer.via, path: peer.path, signingID: peer.signingID)
+            ask(id: id, name: display, via: peer.via, path: peer.path, signingID: peer.signingID, runtime: shared ? peer.launcher : nil)
             completion(MCPProtocol.asking(display))
             return false
         }
     }
 
-    private func ask(id: String, name: String, via: String, path: String?, signingID: String?) {
+    private func ask(id: String, name: String, via: String, path: String?, signingID: String?, runtime: String?) {
         guard asking[id] == nil else { return }
         let dialog = AppDialog(title: L10n.tr("Let \u{201C}\(name)\u{201D} use Cra?"),
                                message: MCPAgents.approvalMessage(via: via, path: path, signingID: signingID),
@@ -1198,6 +1206,9 @@ extension MCPServer {
             guard let self else { return }
             self.asking.removeValue(forKey: id)
             guard response != .abort else { return }  // closed unanswered: ask again next time
+            if let runtime, response == .alertFirstButtonReturn {
+                self.runtimeGrants[id, default: []].insert(runtime)
+            } else { self.runtimeGrants[id] = nil }
             self.record(MCPAgent(id: id, name: name, via: via, allowed: response == .alertFirstButtonReturn, decided: Date(),
                                  path: path, signingID: signingID))
         }
@@ -1225,6 +1236,7 @@ extension MCPServer {
     /// Forgets an answer: the agent is asked again next time, and its open connections, kept sessions,
     /// and lingering faces/pills/cards close now.
     func forget(_ agent: MCPAgent) {
+        runtimeGrants[agent.id] = nil
         settings.agents.removeAll { $0.id == agent.id }
         disconnect(agent.id)
     }
