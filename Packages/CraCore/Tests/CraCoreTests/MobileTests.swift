@@ -2919,13 +2919,13 @@ struct MobileDownloadsTests {
     @Test(.bug("https://github.com/crabrowser/cra/issues/569"))
     func aCertificateExceptionIsForOneHost() {
         var exceptions = MobileCertificateExceptions()
-        #expect(!exceptions.allows("self-signed.example"))
-        exceptions.allow("Self-Signed.Example")
-        #expect(exceptions.allows("self-signed.example"))
-        #expect(exceptions.allows("SELF-SIGNED.EXAMPLE"))
-        #expect(!exceptions.allows("other.example"))
-        #expect(!exceptions.allows("www.self-signed.example"), "a subdomain is another host")
-        exceptions.allow("self-signed.example")
+        #expect(!exceptions.allows("self-signed.example", certificate: Data([1])))
+        exceptions.allow("Self-Signed.Example", certificate: Data([1]))
+        #expect(exceptions.allows("self-signed.example", certificate: Data([1])))
+        #expect(exceptions.allows("SELF-SIGNED.EXAMPLE", certificate: Data([1])))
+        #expect(!exceptions.allows("other.example", certificate: Data([1])))
+        #expect(!exceptions.allows("www.self-signed.example", certificate: Data([1])), "a subdomain is another host")
+        exceptions.allow("self-signed.example", certificate: Data([1]))
         #expect(exceptions.hosts == ["self-signed.example"])
     }
 
@@ -2939,10 +2939,10 @@ struct MobileDownloadsTests {
         #expect(list(incognito: false) == .app)
         #expect(list(incognito: true) == .tab)
         func allows(_ host: String, _ tab: MobileCertificateExceptions, incognito: Bool) -> Bool {
-            (list(incognito: incognito) == .app ? app : tab).allows(host)
+            (list(incognito: incognito) == .app ? app : tab).allows(host, certificate: Data([1]))
         }
         func allow(_ host: String, _ tab: inout MobileCertificateExceptions, incognito: Bool) {
-            if list(incognito: incognito) == .app { app.allow(host) } else { tab.allow(host) }
+            if list(incognito: incognito) == .app { app.allow(host, certificate: Data([1])) } else { tab.allow(host, certificate: Data([1])) }
         }
         allow("self-signed.badssl.com", &privateTab, incognito: true)
         #expect(allows("self-signed.badssl.com", privateTab, incognito: true))

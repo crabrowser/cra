@@ -80,7 +80,6 @@ extension WebPage: WKDownloadDelegate, UIGestureRecognizerDelegate {
             // A host the user chose to go on to keeps working until the app quits, or in a private tab until it closes,
             // with the certificate the warning was about.
             let certificate = space.serverTrust.flatMap(Self.certificate)
-            certificateExceptions.note(certificate: certificate, host: space.host)
             if certificateExceptions.allows(space.host, certificate: certificate), let trust = space.serverTrust {
                 return completionHandler(.useCredential, URLCredential(trust: trust))
             }
@@ -166,7 +165,9 @@ extension WebPage: WKDownloadDelegate, UIGestureRecognizerDelegate {
     /// (Arc Search 1.12's bypass). Returns whether the warning showed.
     private func offerCertificateBypass(for failure: NSError) -> Bool {
         guard let url = failure.userInfo[NSURLErrorFailingURLErrorKey] as? URL, let host = url.host, let presenter else { return false }
-        let certificate = certificateExceptions.lastSeen(host)
+        guard let value = failure.userInfo[NSURLErrorFailingURLPeerTrustErrorKey],
+              CFGetTypeID(value as CFTypeRef) == SecTrustGetTypeID(),
+              let certificate = Self.certificate(value as! SecTrust) else { return false }
         let alert = UIAlertController(title: MobileCertificateExceptions.warningTitle(host: host),
                                       message: MobileCertificateExceptions.warningMessage(host: host), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: L10n.tr("Go Back"), style: .cancel))

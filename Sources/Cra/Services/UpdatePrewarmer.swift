@@ -155,7 +155,7 @@ final class UpdatePrewarmer {
     /// warm-up starts, and the framework they load, must be signed as this Cra is (CraCore `UpdatePrewarm.mayRun`).
     nonisolated static func mayRun(_ path: String, bundleID: String) -> Bool {
         let app = URL(fileURLWithPath: path)
-        guard let folder = stagingFolder(bundleID: bundleID), UpdatePrewarm.isWithin(app, folder) else { return false }
+        guard ownTeam != nil, let folder = stagingFolder(bundleID: bundleID), UpdatePrewarm.isWithin(app, folder) else { return false }
         return isSignedAsThisCra(app)
     }
 
@@ -167,7 +167,8 @@ final class UpdatePrewarmer {
         let helpers = app.appendingPathComponent(UpdatePrewarm.helpersFolder)
         let entries = (try? FileManager.default.contentsOfDirectory(atPath: helpers.path)) ?? []
         let framework = app.appendingPathComponent("Contents/Frameworks/Cra Framework.framework")
-        let parts = [app, framework] + UpdatePrewarm.helperExecutables(helpersEntries: entries).map { app.appendingPathComponent($0) }
+        guard let executable = Bundle(url: app)?.executableURL, UpdatePrewarm.isWithin(executable, app) else { return false }
+        let parts = [app, executable, framework] + UpdatePrewarm.helperExecutables(helpersEntries: entries).map { app.appendingPathComponent($0) }
         return parts.allSatisfy { part in
             guard UpdatePrewarm.isWithin(part, app) || part == app else { return false }
             guard ownTeam != nil else { return UpdatePrewarm.mayRun(signatureValid: NewestCopy.isUnchanged(part), team: nil, ownTeam: nil) }

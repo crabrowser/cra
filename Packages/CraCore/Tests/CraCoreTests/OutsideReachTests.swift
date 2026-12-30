@@ -20,8 +20,7 @@ import Testing
 
     @Test func goingOnTrustsTheCertificateTheWarningWasAboutOnly() {
         var exceptions = MobileCertificateExceptions()
-        exceptions.note(certificate: first, host: "Router.example")
-        exceptions.allow("router.example", certificate: exceptions.lastSeen("router.example"))
+        exceptions.allow("router.example", certificate: first)
         #expect(exceptions.allows("router.example", certificate: first))
         #expect(!exceptions.allows("router.example", certificate: second), "another certificate gets the warning again")
         #expect(!exceptions.allows("other.example", certificate: first))
@@ -30,7 +29,7 @@ import Testing
     @Test func aCertificateThatCannotBeReadIsNotTheOneAllowed() {
         var exceptions = MobileCertificateExceptions()
         exceptions.allow("router.example", certificate: first)
-        #expect(!exceptions.allows("router.example"))
+        #expect(!exceptions.allows("router.example", certificate: nil))
     }
 }
 
@@ -105,6 +104,7 @@ import Testing
         #expect(!isLeft("cra-safari-" + UUID().uuidString), "an older Cra's name says no process: it may be in use")
         #expect(isLeft("cra-safari-" + UUID().uuidString, age: 7200))
         #expect(!isLeft("something-else", age: 7200))
+        #expect(!isLeft("cra-safari-123-personal", age: 7200))
     }
 }
 
@@ -136,6 +136,19 @@ import Testing
 }
 
 @Suite struct UploadPlacesTests {
+    @Test func aLinkedExportDirectoryCannotExposeOtherProfileFiles() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let profile = root.appendingPathComponent("Chromium")
+        let exports = root.appendingPathComponent("mcp-exports")
+        try fm.createDirectory(at: profile, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        try Data([1]).write(to: profile.appendingPathComponent("Cookies"))
+        try fm.createSymbolicLink(at: exports, withDestinationURL: profile)
+        #expect(!MCPUploadPlaces.allows(exports.appendingPathComponent("Cookies").path, home: root.path,
+                                        dataFolders: [root.path], exports: [exports.path]))
+    }
+
     private func allows(_ path: String) -> Bool {
         MCPUploadPlaces.allows(path, home: "/Users/me", dataFolders: ["/Users/me/Library/Application Support/Cra", "/private/tmp/own"],
                                exports: ["/private/tmp/own/mcp-exports"])
@@ -184,5 +197,14 @@ import Testing
         #expect(ShownPageAddress.whileLoading(next, page: page, isLoading: true) == page)
         #expect(ShownPageAddress.whileLoading(next, page: next, isLoading: false) == next)
         #expect(ShownPageAddress.whileLoading(next, page: nil, isLoading: true) == next)
+    }
+}
+
+@Suite struct AgentRuntimeTests {
+    @Test func interpreterApprovalsNeedALauncher() {
+        #expect(MCPAgents.sharedRuntime(path: "/opt/bin/node", signingID: nil))
+        #expect(MCPAgents.sharedRuntime(path: "/usr/bin/python3.12", signingID: nil))
+        #expect(MCPAgents.sharedRuntime(path: "/usr/bin/renamed", signingID: "org.nodejs.node"))
+        #expect(!MCPAgents.sharedRuntime(path: "/Applications/Editor", signingID: "com.example.editor"))
     }
 }

@@ -155,26 +155,19 @@ public struct MobileDownloads: Codable, Equatable {
 
 /// What the page's certificate warning says, and for which hosts the user chose to go on anyway.
 public struct MobileCertificateExceptions: Equatable {
-    /// The certificate the user went on past for each host; nil when it couldn't be read.
-    private var allowed: [String: Data?] = [:]
-    /// The certificate each host showed last, so the warning's Continue Anyway is about that one.
-    private var seen: [String: Data] = [:]
+    private var allowed: [String: Data] = [:]
     public var hosts: Set<String> { Set(allowed.keys) }
 
     public init() {}
 
-    public mutating func note(certificate: Data?, host: String) { seen[host.lowercased()] = certificate }
-    public func lastSeen(_ host: String) -> Data? { seen[host.lowercased()] }
-
-    public mutating func allow(_ host: String, certificate: Data? = nil) {
-        allowed.updateValue(certificate, forKey: host.lowercased())
+    public mutating func allow(_ host: String, certificate: Data) {
+        guard !certificate.isEmpty else { return }
+        allowed[host.lowercased()] = certificate
     }
 
-    /// The exception is for that host and the certificate the warning was about, and lasts until the app quits: another
-    /// certificate there may be somebody else's, and warns again.
-    public func allows(_ host: String, certificate: Data? = nil) -> Bool {
-        guard let trusted = allowed[host.lowercased()] else { return false }
-        return trusted == certificate
+    public func allows(_ host: String, certificate: Data?) -> Bool {
+        guard let certificate else { return false }
+        return allowed[host.lowercased()] == certificate
     }
 
     /// Whose list a tab's Continue Anyway goes in and its next load reads (#1210).
