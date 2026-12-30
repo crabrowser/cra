@@ -17,6 +17,7 @@ struct AirTrafficControlView: View {
         static let gap: CGFloat = 24
         static let rowHeight: CGFloat = 52
         static let leading: CGFloat = 31
+        static let scrollbarGutter: CGFloat = 20
         /// How near the list's edge a held row scrolls it, and how long each row takes.
         static let scrollEdge: CGFloat = 24
         static let scrollStep = Duration.milliseconds(160)
@@ -44,6 +45,8 @@ struct AirTrafficControlView: View {
             .padding(.top, 8)
             Divider()
             routes
+                // Let the scrollbar use the sheet margin clear of Add Address.
+                .padding(.trailing, -Metrics.scrollbarGutter)
             Divider()
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(L10n.tr("Default")).font(.system(size: 13))
@@ -94,6 +97,7 @@ struct AirTrafficControlView: View {
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 300)
+                        .padding(.trailing, Metrics.scrollbarGutter)
                 }
             }
             .onChange(of: list.map(\.id)) { _, ids in drag.listChanged(ids) }
