@@ -1,9 +1,6 @@
 import Foundation
-import CraEngine
 
-/// One preview page load. The engine stops at each redirect (`fetchPluginURL`); no next target
-/// is requested until LinkSummaryFetchPolicy has validated it, so a public link can't redirect
-/// the profile's cookies to a host on the Mac or the local network.
+/// Validate every redirect before the transport opens another public socket.
 @MainActor
 final class LinkSummaryFetch {
     struct Page { var html: String; var url: URL }
@@ -15,31 +12,22 @@ final class LinkSummaryFetch {
         var body: String = ""
         var receivedBytes: Int
     }
-    /// (target, profile, bytes left, seconds left, done) → cancel. The engine's own limits
-    /// (4 MB, 20 s) are wider; the Operation enforces the preview's.
+    /// (target, profile, bytes left, seconds left, done) → cancel. The Operation enforces the aggregate budget.
     typealias Start = (URL, String?, Int, TimeInterval, @escaping @MainActor (Response) -> Void) -> (@MainActor () -> Void)
     private let clock: Scheduler
     private let start: Start
 
     init(clock: Scheduler? = nil, start: Start? = nil) {
         self.clock = clock ?? LiveScheduler.shared
-        self.start = start ?? { url, profile, _, _, done in
-            // The engine request can't be stopped from here; cancelling drops its answer.
-            final class Live { var value = true }
-            let live = Live()
-            CraEngineRuntime.fetchPluginURL(url.absoluteString, headers: ["Accept": "text/html,application/xhtml+xml"],
-                                         profilePath: profile) { status, finalURL, mime, body in
-                MainActor.assumeIsolated {
-                    guard live.value else { return }
-                    live.value = false
-                    // A redirect comes back as its status with the Location already resolved.
-                    let redirect = (300..<400).contains(status)
-                    done(Response(status: status, url: redirect ? url.absoluteString : finalURL,
-                                  location: redirect ? finalURL : "", mime: mime, body: redirect ? "" : body,
-                                  receivedBytes: body.utf8.count))
-                }
+        self.start = start ?? { url, _, limit, timeout, done in
+            let task = Task {
+                let reply = await PreviewHTTP.get(url, limit: limit, timeout: timeout)
+                guard !Task.isCancelled else { return }
+                let data = reply?.body ?? Data()
+                done(Response(status: reply?.status ?? 0, url: url.absoluteString, location: reply?.location ?? "",
+                              mime: reply?.mime ?? "", body: String(decoding: data, as: UTF8.self), receivedBytes: data.count))
             }
-            return { live.value = false }
+            return { task.cancel() }
         }
     }
 

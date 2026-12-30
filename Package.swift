@@ -24,6 +24,7 @@ let package = Package(
     // Models and decisions that need no AppKit or engine, with tests that run without vendor/engine.
     dependencies: [.package(path: "Packages/CraCore")],
     targets: [
+        .target(name: "CraPreview", linkerSettings: [.linkedLibrary("curl")]),
         .executableTarget(name: "CraPluginHost", path: "Sources/CraPluginHost",
                           linkerSettings: [.linkedFramework("JavaScriptCore")]),
         // Takes pinches over Picture in Picture while another app is in front; scripts/pinch-helper.sh wraps it in
@@ -54,7 +55,7 @@ let package = Package(
         // The browser itself: AppKit window, SwiftUI sidebar and command bar.
         .executableTarget(
             name: "Cra",
-            dependencies: ["CraEngine", .product(name: "CraCore", package: "CraCore")],
+            dependencies: ["CraEngine", "CraPreview", .product(name: "CraCore", package: "CraCore")],
             path: "Sources/Cra",
             swiftSettings: [.unsafeFlags(["-F", sparkleRoot]), .unsafeFlags(["-Onone"], .when(configuration: .debug))],
             linkerSettings: [.unsafeFlags(["-F", sparkleRoot, "-Xlinker", "-weak_framework", "-Xlinker", "Sparkle",

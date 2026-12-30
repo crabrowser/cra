@@ -6,7 +6,7 @@ import FoundationModels
 
 /// 5-Second Previews on the Mac's own Apple Intelligence model (FoundationModels, macOS 26): the
 /// page behind a link, fetched only once its card is asked for, summarized into Arc's answer card.
-/// Chromium fetches the page in the tab's own profile, as a click would load it. The text and the
+/// Previews fetch public content without profile cookies. The text and the
 /// answer stay on the Mac.
 @MainActor
 final class LinkSummaryService {

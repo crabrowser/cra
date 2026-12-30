@@ -1,0 +1,5 @@
+module CraPreview {
+    header "CraPreview.h"
+    link "curl"
+    export *
+}

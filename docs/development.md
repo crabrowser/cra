@@ -634,3 +634,12 @@ one-time certificate setup.
 ## MCP
 
 See [Agents in Cra (MCP)](mcp.md) for setup, tools and access boundaries.
+
+### Link preview transport
+
+Link summaries, Easel cards and their images use the system libcurl through CraPreview.
+Each request opens a new connection and checks the IP address before connecting.
+The Swift caller validates each redirect and shares a size and time budget across hops.
+These requests omit browser credentials. Cra skips the preview if macOS specifies a proxy for the URL.
+Sites that require a login or a corporate proxy may have no preview.
+Run `scripts/test-link-summary-image.sh` on macOS for the address checks and image fixtures.

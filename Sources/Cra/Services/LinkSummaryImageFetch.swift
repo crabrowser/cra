@@ -6,11 +6,11 @@ import ImageIO
 final class LinkSummaryImageFetch {
     nonisolated static let maximumBytes = 4_000_000
     nonisolated static let timeout: TimeInterval = 8
-    private let configuration: URLSessionConfiguration
+    private let configuration: URLSessionConfiguration?
     private let clock: Scheduler
 
-    init(configuration: URLSessionConfiguration = .ephemeral, clock: Scheduler? = nil) {
-        self.configuration = configuration.copy() as! URLSessionConfiguration
+    init(configuration: URLSessionConfiguration? = nil, clock: Scheduler? = nil) {
+        self.configuration = configuration?.copy() as? URLSessionConfiguration
         self.clock = clock ?? LiveScheduler.shared
     }
 
@@ -39,6 +39,11 @@ final class LinkSummaryImageFetch {
     func load(_ url: URL, httpsOnly: Bool) async -> Data? {
         guard !Task.isCancelled,
               let target = LinkSummaryFetchPolicy.target(url.absoluteString, httpsOnly: httpsOnly) else { return nil }
+        // An explicit configuration is used by the controlled proxy harness only.
+        guard let configuration else {
+            return await PreviewHTTP.load(target.absoluteString, image: true, limit: Self.maximumBytes,
+                                          timeout: Self.timeout, httpsOnly: httpsOnly)?.1
+        }
         let operation = Operation(url: target, httpsOnly: httpsOnly, configuration: configuration)
         // One deadline covers all redirects and body delivery; an idle timeout alone restarts.
         let deadline = clock.after(Self.timeout) { operation.cancel() }

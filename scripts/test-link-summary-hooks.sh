@@ -7,7 +7,8 @@ trap 'rm -rf "$TEST_DIR"' EXIT
 source scripts/harness-cracore.sh
 xcrun swiftc -swift-version 5 -emit-module -emit-object -parse-as-library -module-name CraEngine \
   Tests/LinkSummarySupport/CraEngine.swift -emit-module-path "$TEST_DIR/CraEngine.swiftmodule" -o "$TEST_DIR/CraEngine.o"
-xcrun swiftc -swift-version 5 -parse-as-library ${CRA_TEST_SWIFTC_FLAGS:-} -I "$TEST_DIR" "$TEST_DIR/CraEngine.o" \
+xcrun clang -ISources/CraPreview/include -c Sources/CraPreview/CraPreview.c -o "$TEST_DIR/preview.o"
+xcrun swiftc -swift-version 5 -parse-as-library -I Sources/CraPreview/include "$TEST_DIR/preview.o" Sources/Cra/Services/PreviewHTTP.swift ${CRA_TEST_SWIFTC_FLAGS:-} -I "$TEST_DIR" "$TEST_DIR/CraEngine.o" \
   "${CRACORE[@]}" Sources/Cra/Perf/Perf.swift \
   Sources/Cra/Services/Import/*.swift Sources/Cra/Services/SidebarStore.swift Sources/Cra/Services/SidebarIntegrity.swift \
   Sources/Cra/Services/Persistence.swift Sources/Cra/Services/SettingsSyncService.swift Sources/Cra/Services/CloudSyncMirror.swift Sources/Cra/Services/CloudSyncTransport.swift Sources/Cra/Services/EaselFolder.swift Sources/Cra/Services/BundleDirectory.swift \

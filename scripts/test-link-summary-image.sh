@@ -14,7 +14,10 @@ cleanup() {
 trap cleanup EXIT
 C=Packages/CraCore/Sources/CraCore
 { echo "import Foundation"; sed -n '/^public enum SiteKey {/,/^}/p' "$C/LinkRouting.swift"; } > "$TEST_DIR/SiteKey.swift"
-xcrun swiftc -swift-version 5 -parse-as-library ${CRA_TEST_SWIFTC_FLAGS:-} \
+xcrun clang -ISources/CraPreview/include -c Sources/CraPreview/CraPreview.c -o "$TEST_DIR/preview.o"
+xcrun clang -ISources/CraPreview/include Tests/PreviewAddressTests.c "$TEST_DIR/preview.o" -lcurl -o "$TEST_DIR/preview-address-tests"
+"$TEST_DIR/preview-address-tests"
+xcrun swiftc -swift-version 5 -parse-as-library -I Sources/CraPreview/include "$TEST_DIR/preview.o" Sources/Cra/Services/PreviewHTTP.swift ${CRA_TEST_SWIFTC_FLAGS:-} \
   "$C"/L10n*.swift \
   "$C/SerializedURL.swift" "$C/LinkSummary.swift" "$C/LinkSummaryCard.swift" "$TEST_DIR/SiteKey.swift" Sources/Cra/Services/Scheduler.swift \
   Tests/Support/ManualScheduler.swift Sources/Cra/Services/LinkSummaryImageFetch.swift \

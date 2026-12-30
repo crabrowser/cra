@@ -24,44 +24,25 @@ extension EaselBrowser {
 
 extension EaselLivePage: EaselLive {}
 
-/// Reads a page once for its link card, as Arc's metaFetcher does: the HTML's head for the og: tags
-/// (EaselLinkMetadata), then the og:image. Nothing else is sent; the request is the same as opening
-/// the address, without cookies.
+/// Cards, pictures and icons all use the same public-only, bounded transport.
 enum EaselLinkFetcher {
-    static let maxImageBytes = 5 * 1024 * 1024
-
-    private static let session: URLSession = {
-        let c = URLSessionConfiguration.ephemeral
-        c.timeoutIntervalForRequest = 10
-        c.httpAdditionalHeaders = ["User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-                                   "Accept": "text/html,application/xhtml+xml"]
-        return URLSession(configuration: c)
-    }()
+    private static func image(_ address: String?) async -> Data? {
+        guard let address, let (_, data) = await PreviewHTTP.load(address, image: true, limit: 5 * 1024 * 1024,
+                                                                 timeout: 10, httpsOnly: false),
+              NSImage(data: data) != nil else { return nil }
+        return data
+    }
 
     static func fetch(_ url: String, done: @escaping @MainActor (EaselLinkMetadata?, Data?, Data?) -> Void) {
-        guard let u = URL(string: url) else { Task { @MainActor in done(nil, nil, nil) }; return }
-        session.dataTask(with: u) { data, response, _ in
-            guard let data, (response as? HTTPURLResponse).map({ (200..<400).contains($0.statusCode) }) ?? false else {
-                Task { @MainActor in done(nil, nil, nil) }
-                return
-            }
-            let head = data.prefix(EaselLinkMetadata.maxBytes)
-            let html = String(data: head, encoding: .utf8) ?? String(decoding: head, as: UTF8.self)
-            let meta = EaselLinkMetadata.parse(html: html, url: response?.url?.absoluteString ?? url)
-            // The picture and the icon, each only if it is an image of a sane size.
-            let group = DispatchGroup()
-            var picture: Data?, icon: Data?
-            for (address, store) in [(meta.image, { (d: Data) in picture = d }), (meta.icon, { (d: Data) in icon = d })] {
-                guard let address, let u = URL(string: address) else { continue }
-                group.enter()
-                session.dataTask(with: u) { body, response, _ in
-                    let type = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? "image/"
-                    if let body, body.count <= maxImageBytes, type.hasPrefix("image/"), NSImage(data: body) != nil { store(body) }
-                    group.leave()
-                }.resume()
-            }
-            group.notify(queue: .main) { [picture, icon] in MainActor.assumeIsolated { done(meta, picture, icon) } }
-        }.resume()
+        Task { @MainActor in
+            guard let (final, data) = await PreviewHTTP.load(url, image: false, limit: LinkSummaryFetchPolicy.maximumBytes,
+                                                            timeout: 10, httpsOnly: false) else { done(nil, nil, nil); return }
+            let html = String(decoding: data.prefix(EaselLinkMetadata.maxBytes), as: UTF8.self)
+            let meta = EaselLinkMetadata.parse(html: html, url: final.absoluteString)
+            async let picture = image(meta.image)
+            async let icon = image(meta.icon)
+            await done(meta, picture, icon)
+        }
     }
 }
 
