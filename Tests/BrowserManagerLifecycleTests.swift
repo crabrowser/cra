@@ -704,6 +704,7 @@ enum BrowserManagerLifecycleTests {
         await islandHidesOutsideDocumentTimeCase()
         frameLoadKeepsReadingCase()
         await subframeDuringToolbarReadCase()
+        backgroundTitleCase()
         hiddenFrameLoadsCase()
         await frameLoadReadsAskOnPageAgainCase()
         captureAfterAGonePageCase()
@@ -7489,6 +7490,43 @@ enum BrowserManagerLifecycleTests {
         manager.closeAll()
     }
 
+    /// A badge in the title can change every second while the tab is behind.
+    @MainActor
+    private static func backgroundTitleCase() {
+        let store = SidebarStore(), clock = ManualScheduler(), observer = Observer()
+        let manager = BrowserManager(store: store, favicons: FaviconCache(), container: NSView(), clock: clock)
+        manager.delegate = observer
+        defer { manager.closeAll() }
+        let front = store.createTab(url: "https://example.test/front").id
+        let url = "https://example.test/mail"
+        let mail = store.createTab(url: url, select: false).id
+        manager.show(front, focus: false)
+        let page = manager.ensureRuntime(for: mail)!
+        page.titleSinceDocumentStarted = false
+        page.historyTitle.finished(at: clock.now, visit: url)
+        observer.updatedTabs = []
+        observer.pageInfoUpdates = []
+        manager.browser(page.browser, didChangeTitle: "Mail")
+        clock.advance(by: HistoryTitle.window + 1)
+        manager.browser(page.browser, didChangeTitle: "(3) Mail")
+        expect(store.item(mail)?.tab?.savedTitle == "(3) Mail" && page.titleSinceDocumentStarted,
+               "the hidden row gets the latest title")
+        expect(store.retitled.count == 1 && store.retitled.first?.url == url && store.retitled.first?.title == "Mail",
+               "the visit takes the title set on load, not the later badge")
+        expect(observer.updatedTabs.isEmpty && observer.pageInfoUpdates == [mail, mail],
+               "a hidden title updates page observers without refreshing the window")
+
+        manager.show([front, mail], focused: front, focus: false)
+        observer.updatedTabs = []
+        manager.browser(page.browser, didChangeTitle: "(2) Mail")
+        expect(observer.updatedTabs == [mail], "a visible pane still updates the window even when the other pane has focus")
+        manager.show(mail, focus: false)
+        observer.updatedTabs = []
+        manager.browser(page.browser, didChangeTitle: "All read")
+        expect(observer.updatedTabs == [mail] && store.item(mail)?.tab?.savedTitle == "All read",
+               "a selected tab still updates the window title")
+    }
+
     /// A page behind isn't read for the toolbar until it is on screen, so its frames' loads (a refreshing ad) each
     /// updated the window and read its history again, for as long as it stayed behind.
     @MainActor
@@ -8876,6 +8914,8 @@ private final class Observer: BrowserManagerDelegate {
     var activatedByPage: [Bool] = []
     var onPageWindowsChanged: (() -> Void)?
     var onDownload: ((CraDownloadInfo) -> Void)?
+    var pageInfoUpdates: [UUID] = []
+    func browserManagerDidUpdatePageInfo(_ tabID: UUID) { pageInfoUpdates.append(tabID) }
     var updatedTabs: [UUID] = []
     func browserManagerDidUpdate(_ tabID: UUID) { updatedTabs.append(tabID) }
     var statuses: [(message: String, tab: UUID?)] = []
