@@ -43,6 +43,7 @@ enum CommandBarIndexTests {
         searchTabsHoldsMoreThanItShows()
         changedSiteShortcutHoldsOnceSeeded()
         editedAddressListsItsPages()
+        typingSearchesTheWholeHistoryNoMoreThanItHasTo()
         print("Command bar index: \(checks) checks passed")
     }
 
@@ -266,6 +267,72 @@ enum CommandBarIndexTests {
         check(engine.localScoreCount == 2, "tab mutation invalidates local result cache (got \(engine.localScoreCount))")
         check(afterMutation.items.contains { $0.url == "https://github.com/crabrowser/cra" }, "new tab appears after invalidation")
         engine.endSession()
+    }
+
+    /// Each search of Chromium's history reads all of it, 0.7 s of a core at 144,000 pages, and every letter typed asked
+    /// for one: a longer word is found among a shorter one's pages, one typed during a search waits for its answer, and
+    /// after a slow search the next waits for a pause in the typing.
+    // promise: #3321
+    @MainActor
+    private static func typingSearchesTheWholeHistoryNoMoreThanItHasTo() {
+        let clock = ManualScheduler()
+        let app = AppComposition(clock: clock), store = app.store
+        let bindings = KeyBindingRegistry()
+        let engine = SuggestionEngine(store: store, bindings: bindings)
+        defer { withExtendedLifetime((app, bindings)) {} }
+        func row(_ n: Int, _ title: String) -> [String: Any] {
+            ["url": "https://pages.example.com/\(n)", "title": title, "visitCount": 1, "lastVisit": 1_700_000_000.0]
+        }
+        func found(_ typed: String) -> [String] {
+            engine.suggestions(for: typed, mode: .newTab, currentTabID: nil).items.filter { $0.kind == .history }.map(\.title).sorted()
+        }
+        var listed: [String] = []
+        func type(_ text: String) { engine.fetchHistory(for: text) { listed.append(text) } }
+        func answer(_ rows: [[String: Any]]) { CraEngineRuntime.heldHistory.removeFirst()(rows) }
+        CraEngineRuntime.historyAsked = []
+        CraEngineRuntime.holdsHistory = true
+        defer { CraEngineRuntime.holdsHistory = false; CraEngineRuntime.heldHistory = [] }
+
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        for text in ["zq", "zqt", "zqta"] { type(text) }
+        check(CraEngineRuntime.historyAsked == ["zq"], "letters typed during a search wait for it: \(CraEngineRuntime.historyAsked)")
+        answer([row(1, "Zqtask board"), row(2, "Zqother page")])
+        check(CraEngineRuntime.historyAsked == ["zq"], "its answer has every page a longer word finds: \(CraEngineRuntime.historyAsked)")
+        check(listed == ["zqta"], "the bar lists again for what is typed by then: \(listed)")
+        check(found("zqta") == ["Zqtask board"], "only the pages that still match are listed: \(found("zqta"))")
+        type("zqtask b")
+        check(CraEngineRuntime.historyAsked == ["zq"] && found("zqtask b") == ["Zqtask board"], "a word after it needs no search either")
+        engine.endSession()
+
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        type("zq")
+        clock.advance(by: 0.7)
+        type("zqt")
+        answer((0..<200).map { row($0, "Zqtask \($0)") })
+        check(listed.last == "zqt" && !found("zqt").isEmpty, "a search that found as many as it may lists them meanwhile")
+        check(CraEngineRuntime.historyAsked == ["zq", "zq"], "the next search waits after a slow one: \(CraEngineRuntime.historyAsked)")
+        clock.advance(by: 0.2)
+        type("zqta")
+        clock.advance(by: 0.2)
+        check(CraEngineRuntime.historyAsked == ["zq", "zq"], "each letter starts the wait over: \(CraEngineRuntime.historyAsked)")
+        clock.advance(by: 0.06)
+        check(CraEngineRuntime.historyAsked == ["zq", "zq", "zqta"], "a pause in the typing searches once: \(CraEngineRuntime.historyAsked)")
+        clock.advance(by: 0.7)
+        answer([row(900, "Zqta old page")])
+        check(listed.last == "zqta" && found("zqta") == ["Zqta old page"], "and its answer is listed: \(found("zqta"))")
+        type("yy")
+        clock.advance(by: 0.3)
+        type("yyz")
+        clock.advance(by: 0.7)
+        answer((0..<200).map { row($0, "Yyzz \($0)") })
+        check(CraEngineRuntime.historyAsked.suffix(2) == ["yy", "yyz"], "a pause that passed during a search isn't waited for again: \(CraEngineRuntime.historyAsked)")
+        clock.advance(by: 0.7)
+        answer([])
+        CraEngineRuntime.historyAsked = ["zq", "zq", "zqta"]
+        type("xx")
+        engine.endSession()
+        clock.advance(by: 1)
+        check(CraEngineRuntime.historyAsked == ["zq", "zq", "zqta"], "a closed bar searches for nothing: \(CraEngineRuntime.historyAsked)")
     }
 
     /// ⌘L on a search page, one letter deleted: the other pages the address begins are listed. The field's https://
