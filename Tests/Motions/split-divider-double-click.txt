@@ -35,7 +35,6 @@ PagePlace bounds 200 ms curve 0.25,0.10,0.25,1.00
 PaneCardView bounds 200 ms curve 0.20,0.85,0.25,1.00
 PaneCardView bounds 200 ms curve 0.25,0.10,0.25,1.00
 PaneCardView position 200 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 PaneToolbarView bounds 200 ms curve 0.20,0.85,0.25,1.00
 PaneToolbarView bounds 200 ms curve 0.25,0.10,0.25,1.00
 PaneToolbarView position 200 ms curve 0.25,0.10,0.25,1.00

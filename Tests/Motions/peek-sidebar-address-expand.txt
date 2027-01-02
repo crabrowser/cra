@@ -14,11 +14,8 @@ NSView sublayerTransform 240 ms keyframes 30 linear
 NSView sublayerTransform 320 ms spring mass=1.00 stiffness=780 damping=50.0
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
-SidebarURLPill opacity 0.40→1.00 80 ms curve 0.00,0.00,1.00,1.00
 SidebarURLPill opacity 1.00→0.00 60 ms curve 0.42,0.00,1.00,1.00
-SidebarURLPill transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
 SidebarURLPill transform.translation.x 60 ms curve 0.00,0.00,0.58,1.00
 SpaceListDocument bounds 200 ms curve 0.25,0.10,0.25,1.00
 SpaceListDocument cornerRadius 200 ms curve 0.25,0.10,0.25,1.00

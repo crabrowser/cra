@@ -425,6 +425,14 @@ class NightlyShardTests(unittest.TestCase):
         run = subprocess.run([ROOT / "scripts/ci-dark-mode.sh"], env=env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
 
+    def test_scenarios_on_githubs_macs_take_reduce_motion_as_off(self):
+        """GitHub's virtual Macs have Reduce motion and Reduce transparency on. Without this a scenario that knows its
+        animations (Tests/Motions) fails there on every pull request, whatever the change (#3319, 2 Jan 2027)."""
+        for name, file in (("Scenario", "ci.yml"), ("Changed scenarios", "ci.yml"), ("Scenarios", "nightly.yml")):
+            text = (ROOT / ".github/workflows" / file).read_text()
+            step = text.split(f"- name: {name}\n", 1)[1].split("- name: ", 1)[0]
+            self.assertIn('CRA_TEST_REDUCE: "off"', step, f"{file}: {name}")
+
     def test_every_scenario_is_in_one_of_the_nightlys_jobs(self):
         # The job list and the n of k/n are written apart: a list of 4 with k/6 would leave a third of them out, unseen.
         nightly = (ROOT / ".github/workflows/nightly.yml").read_text()

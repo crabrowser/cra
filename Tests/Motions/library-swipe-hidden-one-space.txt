@@ -14,7 +14,6 @@ NewSpacePlusView sublayerTransform.translation.x 100 ms curve 0.42,0.00,1.00,1.0
 NewSpacePlusView transform.scale 200 ms keyframes 3 linear
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
 NowPlayingTrayView opacity 120 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 ShellView.animateSidebar frames 260 ms
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
 SidebarURLPill opacity 1.00→0.00 60 ms curve 0.42,0.00,1.00,1.00

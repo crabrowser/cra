@@ -177,7 +177,14 @@ on throwaway profiles; `scripts/scenario.sh <name>` runs one without the rest of
 which half each window draws (`cra://debug?themeShown=<label>`): an Auto space must switch its
 window content and sidebar both ways, and a Light one must not (#155).
 
-`fullscreen` takes over a Space and runs only with `CRA_SCENARIO_SCREEN=1` (CI does).
+A scenario that opens a panel macOS gives the keyboard to, such as a Little Window or a Save panel, says `requires keyboard
+<why>`: what you type in another app would land in the test copy. It runs with the screen ones, with
+`CRA_SCENARIO_KEYBOARD=1`, in `web-features`, and always on GitHub's Macs, where nobody types.
+Every other copy runs with `scripts/keyboard-stays`: macOS leaves the keyboard with the app in front, and Cra still sees its
+panel as key. A scenario that needs the real keys has to say so, and one that opens a panel can hold the copy to it with
+`keyboard-stays`. A test program that opens panels starts the same way (`scripts/test-capture-overlay.sh`).
+
+`fullscreen` takes over a Space and runs only with `CRA_SCENARIO_SCREEN=1` (the Nightly does).
 So do `pip-window-covered` and `pip-window-minimised`: a background copy reports every window
 visible, so automatic Picture in Picture of a window out of sight only runs on screen. They cover
 the window with `cra://debug?coverWindow=` and play `sound-video.html`, the fixture that makes sound
@@ -202,9 +209,16 @@ the same:
 
 Each is held against `Tests/Outside/<name>`; `CRA_OUTSIDE_RECORD=new` records it. Frames never fall the same way twice, so
 a film's reference holds several: `CRA_OUTSIDE_RECORD=1` adds this run's when none there matches it, and a new film has to
-match one of them. A run that fails records nothing. They need Screen Recording and
+match one of them. A film with a hole (60 ms and more without a picture while the window moved) or under three quarters
+of the recorded one's pictures can't say how it moved. When that is all that went wrong, the scenario says so and runs again,
+three times at most; a whole film decides the first time. An app that hangs there fails all three.
+A run that failed while another macOS Space was in front as Cra started (an app in full screen: the launch shimmer logs
+`not on screen, none`) runs again the same way, half a minute later, if all that went wrong is an animation that didn't start
+or a readout that didn't come. A crash, a fault or a Cra that doesn't quit fails at once.
+A run that fails records nothing. They need Screen Recording and
 Accessibility for the terminal, and a display that is on.
-A scenario with a film first waits for a quieter Mac, five minutes at most (`CRA_FILM_WAIT`, in seconds).
+A scenario with a film first waits for a quieter Mac, five minutes at most (`CRA_FILM_WAIT`, in seconds). One that times
+something itself asks for the same with a line `requires quiet-mac <why>`.
 
 And these act on it as a person or VoiceOver does:
 
@@ -249,7 +263,7 @@ icons (22 Nov 2026). A fixture change (`Tests/Fixtures/Arc`, imports) or a drawi
 
 A reference is Cra's own drawing, so it can only be as right as Cra was when it was recorded.
 Before recording one again (`CRA_SNAPSHOT_RECORD=1 scripts/scenario.sh component-snapshots`),
-compare that view with Arc 1:1 on screen, and put both in the PR.
+compare that view with the Arc measurements and pictures we have (Arc itself no longer runs), and put both in the PR.
 
 ## Nightly
 

@@ -30,10 +30,10 @@
   <sub><a href="https://youtu.be/6S7i6Ilytaw">Watch the Cra 1.0 video</a></sub>
 </p>
 
-Arc ends on 22 December 2026. Cra keeps the parts of it worth keeping: spaces, pinned tabs
+Arc shut down on 22 December 2026. Cra keeps the parts of it worth keeping: spaces, pinned tabs
 that remember where they started, favorites, a command bar that searches everything,
 Today tabs that archive themselves, split view, Little Windows and Arc's keyboard
-shortcuts. Import your Arc sidebar in one go and carry on where you left off.
+shortcuts. Your Arc sidebar still imports in one go, even though Arc itself no longer works.
 
 The app is Swift (AppKit and SwiftUI) and the engine is Chrome's own framework, with Cra's
 layer built in, so sites and Chrome extensions work as they do in Chrome.
@@ -81,7 +81,7 @@ layer built in, so sites and Chrome extensions work as they do in Chrome.
 | Boosts | ✅ |
 | Peek | ✅ |
 | Netflix, Disney+, Spotify and other DRM streaming | ✅ In Safari's engine with Apple's FairPlay; Disney+ and Prime Video [confirmed playing signed in](docs/protected-media.md#confirmed-playing). Not only a fixed list: [any site whose Widevine fails](docs/protected-media.md#widevine-that-fails) moves to Safari's engine by itself, signed in |
-| Notes | Left out: Arc itself no longer makes new Notes |
+| Notes | Left out: Arc had stopped making new Notes before it shut down |
 | Arc Max | Ask on Page, Instant Links, Tidy Tabs, Tidy Tab Titles, Tidy Downloads, Notify Me and 5-Second Previews, on the Mac's Apple Intelligence; only Instant Links' search queries leave the Mac, to the search engine |
 
 The [roadmap](https://crabrowser.app/roadmap) lists what's next.
@@ -90,8 +90,10 @@ The [roadmap](https://crabrowser.app/roadmap) lists what's next.
 
 On first launch, or later from Cra ▸ Import from Arc or Dia…, Cra brings over:
 
-- **Arc:** spaces, pinned tabs, folders, favorites and the archive, plus passwords and
-  sign-ins.
+- **Arc:** spaces, pinned tabs, folders, split views, favorites, the archive, history and
+  Boosts, plus passwords, sign-ins and extensions. Arc doesn't need to open or even be
+  installed: Cra reads its data in `~/Library/Application Support/Arc`, so keep that folder
+  until you've imported.
 - **Yab and Ardia:** spaces, pinned tabs, folders and favorites, plus sign-ins and
   extensions, and Ardia's passwords. A space with sign-ins of its own lands on a Cra profile.
 - **Phi:** spaces, pinned tabs, folders and favorites, plus passwords, sign-ins and
@@ -101,6 +103,7 @@ On first launch, or later from Cra ▸ Import from Arc or Dia…, Cra brings ove
   each Crest space has sign-ins of its own.
 - **Dia, Chrome, Brave, Edge, Opera, Vivaldi, Chromium, Helium:** tabs, bookmarks, history,
   passwords, sign-ins and extensions.
+- **Aside:** tabs, bookmarks, history, sign-ins and extensions.
 - **Zen and Firefox:** open tabs, bookmarks and history, and Zen's spaces, Essentials and
   pinned tabs.
 - **Safari:** whatever Safari exports itself (File ▸ Export Browsing Data): bookmarks,

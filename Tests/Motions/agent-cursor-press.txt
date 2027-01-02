@@ -12,7 +12,6 @@ NSView transform 300 ms keyframes 4 linear
 NSView transform.translation 450 ms keyframes 3 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
 SidebarURLPill opacity 1.00→0.00 60 ms curve 0.42,0.00,1.00,1.00
 SidebarURLPill transform.translation.x 60 ms curve 0.00,0.00,0.58,1.00

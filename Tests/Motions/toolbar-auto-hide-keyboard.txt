@@ -15,7 +15,6 @@ NSView position.y 400 ms keyframes 25 linear
 NSView sublayerTransform 320 ms spring mass=1.00 stiffness=780 damping=50.0
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 PaneToolbarView position 120 ms curve 0.25,0.10,0.25,1.00
 PaneToolbarView position 160 ms curve 0.25,0.10,0.25,1.00
 PeekBarView position 120 ms curve 0.25,0.10,0.25,1.00

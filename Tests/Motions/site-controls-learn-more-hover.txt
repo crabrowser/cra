@@ -7,7 +7,6 @@ NSImageView transform 400 ms keyframes 3 linear
 NSView position.y 400 ms keyframes 25 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarGlyphButton transform 400 ms keyframes 3 linear
 SidebarLabel transition fade 100 ms linear
 SpaceListDocument bounds 200 ms curve 0.25,0.10,0.25,1.00

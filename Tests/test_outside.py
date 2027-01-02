@@ -76,6 +76,27 @@ class CompareFilm(unittest.TestCase):
         rest = [[t - late[5][0], p, q] for t, p, q in late[5:]]
         self.differs(reference, {**a_film, "duration": rest[-1][0], "frames": rest}, "")
 
+    def test_a_folder_filmed_with_frames_missing_is_no_other_movement(self):
+        """Rows that slide over each other swing far out and back in one frame. With just that one missing, one film in 36 of
+        the import's folder opening was 31 percent off for a moment. Any frame or two may be missing, a wrong movement may not."""
+        for name in ("first-folder-opens", "first-folder-closes"):
+            known = json.loads((ROOT / f"Tests/Outside/{name}.json").read_text())
+            whole = known[0]
+            count = len(whole["frames"])
+            missing = [{i} for i in range(1, count - 1)] + [{i, i + 2} for i in range(1, count - 3)]
+            for gone in missing:
+                frames = [f for i, f in enumerate(whole["frames"]) if i not in gone]
+                # Held to the other films: the one it was made from fits by itself.
+                self.assertTrue(any(self.verdict(other, {**whole, "frames": frames})[0] == 0 for other in known[1:]), (name, gone))
+            for gone in missing[::5]:
+                frames = [f for i, f in enumerate(whole["frames"]) if i not in gone]
+                for wrong in ([[t * 2, p, q] for t, p, q in frames], [[round(t / 2), p, q] for t, p, q in frames],
+                              [[t, p, 0] for t, p, q in frames], [[t, p, q + 1.5 * math.sin(math.pi * p)] for t, p, q in frames],
+                              [[t, whole["frames"][-1 - i][1], whole["frames"][-1 - i][2]] for i, (t, _, _) in enumerate(frames)]):
+                    bad = {**whole, "frames": wrong, "duration": wrong[-1][0]}
+                    for other in known:
+                        self.assertEqual(self.verdict(other, bad)[0], 1, (name, gone))
+
     def test_a_film_as_long_as_the_reference_is_not_at_another_pace(self):
         # A real film of the next Space on a busy Mac: 0.80 fitted it a hair better than its own pace, 167 ms against 175.
         busy = [
@@ -89,8 +110,61 @@ class CompareFilm(unittest.TestCase):
         half = [[round(t / 2), p, q] for t, p, q in busy]
         self.differs(reference, {**reference, "duration": half[-1][0], "frames": half}, "")
 
+    def test_a_film_that_starts_late_is_not_faster(self):
+        # A real film of the next Space at a load of 110: the camera missed the first pictures, so it lasts 25 ms less.
+        late = [
+            [0, 0.476, 0.325], [8, 0.605, 0.254], [17, 0.663, 0.225], [25, 0.713, 0.197], [33, 0.757, 0.174],
+            [42, 0.805, 0.152], [50, 0.84, 0.135], [67, 0.892, 0.105], [75, 0.912, 0.09], [83, 0.926, 0.082],
+            [92, 0.941, 0.072], [100, 0.953, 0.062], [108, 0.961, 0.056], [117, 0.968, 0.051], [125, 0.975, 0.044],
+            [133, 0.982, 0.037], [150, 0.988, 0.023]]
+        reference = json.loads((ROOT / "Tests/Outside/space-next.json").read_text())[0]
+        self.same(reference, {**reference, "duration": late[-1][0], "frames": late})
+        # The same movement that really is faster, from its first picture or from a later one, is told.
+        for factor in (0.5, 0.6, 0.7, 0.75):
+            for skip in (0, 1, 2):
+                rest = reference["frames"][skip:]
+                fast = [[round((t - rest[0][0]) * factor), p, q] for t, p, q in rest]
+                self.differs(reference, {**reference, "duration": fast[-1][0], "frames": fast}, "")
+
+    def test_two_frames_the_screen_skipped_are_no_other_movement(self):
+        # A real film of the import's folder closing: after 13 ms the picture goes on by 24 ms in 8, so the rows' first swing,
+        # two frames long, was never shown. Everything it does show is where it was.
+        skipped = [
+            [0, 0.027, 0.144], [13, 0.045, 0.564], [21, 0.263, 0.908], [29, 0.32, 0.499], [37, 0.392, 1.191],
+            [46, 0.4, 1.681], [54, 0.437, 1.65], [71, 0.654, 0.681], [79, 0.716, 0.934], [87, 0.706, 1.252],
+            [96, 0.645, 1.767], [104, 0.63, 1.858], [112, 0.715, 1.72], [121, 0.777, 1.565], [129, 0.882, 1.147],
+            [146, 0.983, 0.522], [154, 0.999, 0.377], [162, 1.002, 0.046]]
+        reference = json.loads((ROOT / "Tests/Outside/first-folder-closes.json").read_text())
+        a_film = {**reference[0], "duration": skipped[-1][0], "frames": skipped}
+        self.assertTrue(any(self.verdict(known, a_film)[0] == 0 for known in reference))
+        # One picture that belongs nowhere is told in the same film, and so is a swing that never comes.
+        for wrong in ([[t, p, q + 1.5] if i == 9 else [t, p, q] for i, (t, p, q) in enumerate(skipped)],
+                      [[t, p, min(q, 0.6)] for t, p, q in skipped]):
+            for known in reference:
+                self.assertEqual(self.verdict(known, {**a_film, "frames": wrong})[0], 1)
+
     def test_a_hang_is_told(self):
         self.differs(film(300), film(300, keep=lambda i: not 10 < i < 20), "leaps")
+
+    def test_a_hole_at_the_end_is_told_as_one(self):
+        # A real film of the import's folder closing: no picture for its last 92 ms, while the rows were still beside the way.
+        # That read as another movement; it is a film that can't tell.
+        hole = [[0, 0.02, 0.103], [8, 0.089, 1.467], [25, 0.258, 0.908], [42, 0.381, 0.702], [50, 0.362, 1.66], [67, 0.389, 1.698],
+                [75, 0.583, 1.142], [83, 0.666, 0.621], [100, 0.698, 1.396], [108, 0.63, 1.861], [125, 0.766, 1.608],
+                [133, 0.804, 1.422], [158, 0.952, 0.773], [250, 1, 0.011]]
+        for reference in json.loads((ROOT / "Tests/Outside/first-folder-closes.json").read_text()):
+            self.differs(reference, {**reference, "duration": 250, "frames": hole}, "this film leaps from")
+
+    def test_a_damaged_film_says_so_and_a_whole_one_decides(self):
+        # A real film of the import's folder opening on a busy Mac: 11 different pictures where the recorded one has 18.
+        damaged = [[0, 0.021, 0.27], [13, 0.109, 0.936], [25, 0.354, 0.909], [42, 0.441, 0.932], [50, 0.691, 1.706], [75, 0.686, 0.573],
+                   [87, 0.854, 1.268], [96, 0.92, 1.509], [104, 0.92, 1.509], [129, 0.962, 1.363], [146, 0.986, 0.442], [154, 1, 0.02]]
+        reference = json.loads((ROOT / "Tests/Outside/first-folder-opens.json").read_text())[0]
+        self.differs(reference, {**reference, "duration": 154, "frames": damaged}, "[a damaged film: 11 pictures, the recorded one has 18")
+        for wrong in (film(400), film(100), film(200, curve=lambda x: x ** 4)):
+            code, said = self.verdict(film(200), wrong)
+            self.assertEqual(code, 1, said)
+            self.assertNotIn("damaged", said)
 
     def test_slower_or_faster_is_told(self):
         for ms in (150, 200, 300, 600):

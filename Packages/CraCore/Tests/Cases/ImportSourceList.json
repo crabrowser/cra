@@ -16,7 +16,7 @@
   {"name": "word dia", "in": {"defaultBrowser":"dk.kildahl.cra","fallbacks":["company.thebrowser.Browser","company.thebrowser.dia","com.google.Chrome","com.apple.Safari"],"installed":["company.thebrowser.Browser","company.thebrowser.dia","dk.kildahl.cra.take"],"isCra":{"else":false,"table":[[["company.thebrowser.Browser"],false],[["company.thebrowser.dia"],false]]}}, "out": {"left":"company.thebrowser.dia","right":"company.thebrowser.Browser"}}
 ]},
 {"id": "ImportSourceList.order", "takes": [], "gives": "[String]", "cases": [
-  {"name": "value", "out": ["arc","dia","zen","safari","chrome","edge","firefox","brave","opera","operagx","vivaldi","chromium","helium","yab","ardia","phi","crest"]}
+  {"name": "value", "out": ["arc","dia","zen","safari","chrome","edge","firefox","brave","opera","operagx","vivaldi","chromium","helium","aside","yab","ardia","phi","crest"]}
 ]},
 {"id": "ImportSourceList.ordered(_:importable:)", "takes": [["ids", "[String]"], ["importable", "Set<String>?"]], "gives": "[String]", "cases": [
   {"name": "from the tests 1", "in": {"ids":["bookmarks-file","newbrowser","arc"],"importable":null}, "out": ["arc","newbrowser","bookmarks-file"]},

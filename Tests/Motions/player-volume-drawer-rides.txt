@@ -20,7 +20,6 @@ NowPlayingFillView bounds 200 ms curve 0.25,0.10,0.25,1.00
 NowPlayingIslandCardView bounds 200 ms curve 0.15,0.45,0.40,1.00
 NowPlayingIslandCardView bounds 200 ms curve 0.25,0.10,0.25,1.00
 NowPlayingIslandCardView opacity 200 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarGlyphButton backgroundColor 250 ms curve 0.25,0.10,0.25,1.00
 SidebarGlyphButton opacity 200 ms curve 0.25,0.10,0.25,1.00
 SidebarGlyphButton opacity 70 ms curve 0.25,0.10,0.25,1.00

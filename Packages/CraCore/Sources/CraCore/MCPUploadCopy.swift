@@ -85,7 +85,7 @@ public enum MCPUploadPlaces {
         "Library/Cookies", "Library/Safari", "Library/Containers/com.apple.Safari",
     ] + ["Google/Chrome", "Google/Chrome Beta", "Google/Chrome Dev", "Google/Chrome Canary", "Chromium", "BraveSoftware", "Microsoft Edge",
          "Arc", "Dia", "Vivaldi", "com.operasoftware.Opera", "com.operasoftware.OperaGX", "Firefox", "zen", "LibreWolf", "Orion", "Crest",
-         "com.ardia.browser", "com.phibrowser.Mac", "net.imput.helium", "Yab", "Fast"].map { "Library/Application Support/" + $0 }
+         "com.ardia.browser", "com.phibrowser.Mac", "net.imput.helium", "Yab", "Fast", "Aside"].map { "Library/Application Support/" + $0 }
 
     /// `exports`: the folders in Cra's data where the agent's own PDFs and downloads are saved, which it may pass on.
     public static func allows(_ path: String, home: String, dataFolders: [String], exports: [String]) -> Bool {

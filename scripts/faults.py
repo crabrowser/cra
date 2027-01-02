@@ -123,7 +123,7 @@ def plant(copy):
     if copy == ROOT or not (copy / "Sources/Cra").is_dir():
         raise SystemExit("faults: only in a copy of the checkout")
     model = (copy / "Packages/CraCore/Sources/CraCore/SidebarModel.swift").read_text()
-    settable = {s for s in behaviours.settings(copy) if not re.search(rf"private\(set\) var {s}\b", model)}
+    settable = {s for s in behaviours.settings(copy) if not re.search(rf"private(\(set\))? var {s}\b", model)}
     (copy / "Packages/CraCore/Sources/CraCore/Fault.swift").write_text(fault_source(settable))
     store = copy / "Sources/Cra/Services/SidebarStore.swift"
     replace_once(store, "        settings = loaded\n", "        settings = Fault.ignored(loaded)\n")
@@ -197,8 +197,11 @@ def run(copy, listed, out):
     # A fault that isn't in the copy would look like one that got past its check.
     faults = Path(listed).read_text().split()
     source = "\n".join(p.read_text() for p in (copy / "Sources/Cra").rglob("*.swift"))
-    if absent := [f for f in faults if f.startswith("motion:") and f'Fault.slow("{f[7:]}")' not in source]:
-        raise SystemExit(f"faults: not in {copy}, no time of its own to change: {', '.join(absent)}")
+    switch = copy / "Packages/CraCore/Sources/CraCore/Fault.swift"
+    switch = switch.read_text() if switch.is_file() else ""
+    if absent := [f for f in faults if f.startswith("motion:") and f'Fault.slow("{f[7:]}")' not in source
+                  or f.startswith("setting:") and f'case "{f}":' not in switch]:
+        raise SystemExit(f"faults: not in {copy}, no time of its own to change or a setting the model keeps private: {', '.join(absent)}")
     # One that couldn't be tried is tried again.
     kept = [l for l in out.read_text().splitlines() if l.split("\t")[1] != "NOT RUN"] if out.is_file() else []
     out.write_text("".join(l + "\n" for l in kept))

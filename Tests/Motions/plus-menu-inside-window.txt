@@ -5,7 +5,6 @@ DividerRowView bounds 220 ms curve 0.25,0.10,0.25,1.00
 NSView position.y 400 ms keyframes 25 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarCreationMenuView opacity 0.00→1.00 50 ms curve 0.22,0.61,0.35,1.00
 SidebarCreationMenuView opacity 1.00→0.00 70 ms curve 0.22,0.61,0.35,1.00
 SidebarCreationMenuView transform 100 ms curve 0.22,0.61,0.35,1.00

@@ -8,7 +8,6 @@ NSImageView transform.translation.x 330 ms spring mass=1.00 stiffness=816 dampin
 NSView position.y 400 ms keyframes 25 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarGlyphButton transform.scale 150 ms curve 0.00,0.00,0.58,1.00
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
 SidebarURLPill opacity 1.00→0.00 60 ms curve 0.42,0.00,1.00,1.00

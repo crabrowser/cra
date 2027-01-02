@@ -32,12 +32,15 @@ report = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(report)
 
 SHARE = 0.10
-FLOORS = {"ms": 8, "MB": 10, "%": 0.3, "/s": 5}
-MORE_IS_BETTER = {"tab switches shown (of 16)"}
+FLOORS = {"ms": 8, "MB": 10, "%": 0.3, "/s": 5, "mW": 30, "MB a minute": 2, "MB a round": 1}
+# By row, where its unit's floor isn't the one: a film sees a frame more or less, and a share of a movement is coarser than CPU.
+ROW_FLOORS = ((", late frames (%)", 8), (", first change (ms)", 17), ("page: video, CPU (%)", 2), ("page: video frames shown (/s)", 2))
+MORE_IS_BETTER = {"tab switches shown (of 16)", "page: video frames shown (/s)"}
 
 
 # The part of the bench (bench.sh's MODES) a row is measured in.
-MODES = {"idle": ("memory ", "idle "), "latency": ("tab switch", "new tab "), "launch": ("start ", "new window ")}
+MODES = {"idle": ("memory ", "idle "), "latency": ("tab switch", "new tab "), "launch": ("start ", "new window "),
+         "actions": ("500 tabs: ",), "feel": ("on screen: ",), "pages": ("page: ",), "soak": ("long use: ",)}
 
 
 def mode_of(row):
@@ -45,6 +48,9 @@ def mode_of(row):
 
 
 def floor(row):
+    for words, least in ROW_FLOORS:
+        if row.endswith(words):
+            return least
     unit = re.search(r"\(([^()]*)\)$", row)
     return FLOORS.get(unit.group(1), 0) if unit else 0
 

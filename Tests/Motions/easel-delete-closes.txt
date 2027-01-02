@@ -13,8 +13,6 @@ EaselRowCell bounds 200 ms curve 0.00,0.00,0.58,1.00
 EaselRowCell bounds 200 ms curve 0.25,0.10,0.25,1.00
 FlippedView opacity 50 ms curve 0.25,0.10,0.25,1.00
 MainWindowController+Library.showLibrary SwiftUI 50 ms curve 0.00,0.00,0.58,1.00
-NSTableRowView bounds 200 ms curve 0.00,0.00,0.58,1.00
-NSTableRowView bounds 200 ms curve 0.25,0.10,0.25,1.00
 NSView bounds 160 ms keyframes 21 linear
 NSView bounds 370 ms keyframes 46 linear
 NSView opacity 0.30→1.00 360 ms spring mass=1.00 stiffness=658 damping=44.4
@@ -28,7 +26,6 @@ NSView sublayerTransform 320 ms spring mass=1.00 stiffness=780 damping=50.0
 NSView sublayerTransform 360 ms spring mass=1.00 stiffness=658 damping=44.4
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 ShellView.animateSidebar frames 260 ms
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
 SidebarURLPill opacity 1.00→0.00 60 ms curve 0.42,0.00,1.00,1.00

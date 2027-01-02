@@ -29,6 +29,7 @@ suite "Engine element checks" python3 Tests/test_element_checks.py
 suite "Engine patches apply again" python3 Tests/test_apply_patches.py
 suite "Engine strings say Cra in every language (#1768)" python3 Tests/test_rebrand_strings.py
 suite "Adaptive dark mode engine" python3 Tests/test_adaptive_dark_engine.py
+suite "Fingerprinting noise in the engine (#3227)" python3 Tests/test_fingerprinting_noise.py
 suite "Held downloads in the engine (#3051)" python3 Tests/test_download_hold.py
 suite "Chromium filter worker and loader" Tests/test-filter-worker.sh
 suite "Filter list scriptlets (#845)" node --test Tests/ScriptletTests.js
@@ -172,6 +173,7 @@ if [ "${1:-}" != core ]; then
   suite "DevTools window chrome" scripts/test-devtools-window-chrome.sh
   suite "Tooltip cover (#770)" scripts/test-tooltip-cover.sh
   suite "Picture in Picture corners" scripts/test-pip-corners.sh
+  suite "Test copies leave the keyboard alone" scripts/test-keyboard-stays.sh
   suite "Picture in Picture overlay" scripts/test-pip-overlay.sh
   suite "Music notes pixels" scripts/test-music-notes.sh
   suite "Live folder plugins" scripts/test-live-folder-plugins.sh

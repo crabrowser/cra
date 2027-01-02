@@ -215,6 +215,14 @@ final class WebPage: NSObject, WKNavigationDelegate, WKUIDelegate, UIScrollViewD
         didSet { if barMiddle != oldValue { readShownColours(now: true) } }
     }
 
+    /// What `MobilePageMedia` has wait for a tap, in WebKit's terms: `.video` is a video even without sound.
+    private static var mediaWaitingForTap: WKAudiovisualMediaTypes {
+        var types: WKAudiovisualMediaTypes = []
+        if MobilePageMedia.waitsForTap(makesSound: true) { types.insert(.audio) }
+        if MobilePageMedia.waitsForTap(makesSound: false) { types.insert(.video) }
+        return types
+    }
+
     init(tab: MobileTab, configuration supplied: WKWebViewConfiguration? = nil, opener: WebPage? = nil) {
         tabID = tab.id
         isIncognito = tab.isIncognito
@@ -226,7 +234,7 @@ final class WebPage: NSObject, WKNavigationDelegate, WKUIDelegate, UIScrollViewD
         // page needs its own one handler, script and site-specific blocker lists.
         configuration.userContentController = WKUserContentController()
         configuration.allowsInlineMediaPlayback = true
-        configuration.mediaTypesRequiringUserActionForPlayback = .all
+        configuration.mediaTypesRequiringUserActionForPlayback = Self.mediaWaitingForTap
         configuration.defaultWebpagePreferences.preferredContentMode = .mobile
         // Safari's user agent, not an in-app web view's: x.com sent that to Safari (#1071).
         configuration.applicationNameForUserAgent = MobileUserAgent.applicationName(systemVersion: UIDevice.current.systemVersion)

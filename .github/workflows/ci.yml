@@ -435,6 +435,7 @@ jobs:
         timeout-minutes: 5
         env:
           CRA_BUDGETS: report
+          CRA_TEST_REDUCE: "off"
         run: scripts/scenario.sh sleep-tabs 2>&1 | tee build/scenario.out
 
       # Budgets on a debug build stay notes, but a crash doesn't: engine -4 (pinned 67051cb13, 19 Dec 2026) crashed Cra
@@ -458,6 +459,8 @@ jobs:
         timeout-minutes: 15
         env:
           CRA_BUDGETS: report
+          # As in nightly.yml: these Macs have Reduce motion on, and the scenarios know the animations of one with it off.
+          CRA_TEST_REDUCE: "off"
           SCENARIOS: ${{ needs.changes.outputs.scenarios }}
         run: |
           rc=0

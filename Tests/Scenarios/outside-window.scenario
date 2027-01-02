@@ -41,9 +41,16 @@ film folder-opens 1.2 cra://debug?folder=F0000000-0000-0000-0000-000000000002,1
 wait 0.5
 film folder-closes 1.2 cra://debug?folder=F0000000-0000-0000-0000-000000000002,0
 wait 0.5
-cra://action/addSplitView
-cra://navigate?url=${PAGE}?n=two
+# Two panes of one colour each: the page's rows were drawn again at the new width 50 to 140 ms after the pane closed, which is
+# the engine's time, not the split's.
+cra://navigate?url=${ORIGIN}/plain-colour.html?one,2e7d32
 wait 2
+cra://action/addSplitView
+cra://navigate?url=${ORIGIN}/plain-colour.html?two,ef6c00
+# The command bar the split opened with goes. The new pane's toolbar takes its page's colour about three seconds after the
+# page opened, read off the drawn page: that is over before the films.
+cra://dismiss
+wait 6
 film split-flips 1.2 cra://action/flipSplitOrientation
 wait 0.5
 film split-closes 1.2 cra://action/closeSplitPane

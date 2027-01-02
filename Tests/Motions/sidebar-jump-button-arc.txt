@@ -5,7 +5,6 @@ NSClipView boundsOrigin 200 ms curve 0.30,0.00,0.20,1.00
 NSView opacity 250 ms curve 0.25,0.10,0.25,1.00
 NSView position.y 400 ms keyframes 25 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 SidebarJumpPill opacity 0.00→1.00 120 ms linear
 SidebarJumpPill sublayerTransform 430 ms spring mass=1.00 stiffness=632 damping=35.2
 SidebarJumpPill transform.scale 120 ms curve 0.00,0.00,0.58,1.00

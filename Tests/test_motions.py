@@ -73,9 +73,36 @@ class MotionsTests(unittest.TestCase):
         self.run_with("new", FADE, swap)
         self.assertIn(swap, self.reference.read_text())
 
+    def test_the_bars_colour_counts_only_where_a_scenario_times_the_page(self):
+        bar = "PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00"
+        self.run_with("new", FADE, bar)
+        self.assertEqual(self.reference.read_text(), FADE + "\n")
+        self.reference = self.reference.with_name("toolbar-colour-dark-loading.txt")
+        self.run_with("new", FADE, bar)
+        self.assertIn(bar, self.reference.read_text())
+
+    def test_what_one_scenario_leaves_to_chance_counts_in_the_others(self):
+        # 31 Dec 2026: two of ten rounds went without the magnifier in a Peek that window.open() makes, two without the bump.
+        toast = "_TtC3CraP33_9606FD7B579435143CA445F990095EEC9ToastView transform.scale 210 ms keyframes 3 linear"
+        glass = "SidebarURLPill opacity 0.40→1.00 80 ms curve 0.00,0.00,1.00,1.00"
+        for scenario, chance, counts in (("translate-first-part-at-once", toast, glass), ("peek-opens-with-bounce", glass, toast)):
+            self.reference = self.reference.with_name(f"{scenario}.txt")
+            self.run_with("new", FADE, toast, glass)
+            self.assertNotIn(chance, self.reference.read_text())
+            self.assertIn(counts, self.reference.read_text())
+
+    def test_a_tables_plain_rows_are_appkits(self):
+        self.run_with("new", FADE, "NSTableRowView bounds 200 ms curve 0.25,0.10,0.25,1.00", "EaselRowCell bounds 200 ms linear")
+        self.assertEqual(self.reference.read_text(), "EaselRowCell bounds 200 ms linear\n" + FADE + "\n")
+
+    def test_what_is_chance_in_one_scenario_is_held_by_another(self):
+        held = "\n".join(f.read_text() for f in (ROOT / "Tests/Motions").glob("*.txt"))
+        for start in [*motions.SLOW_LOADS, *motions.CHANCES]:
+            self.assertIn(start, held)
+
     def test_no_reference_waits_for_what_a_quick_page_leaves_out(self):
         for f in sorted((ROOT / "Tests/Motions").glob("*.txt")):
-            self.assertEqual([l for l in motions.started(f.read_text()) if motions.by_the_page(l, f.stem)], [], f.name)
+            self.assertEqual([l for l in motions.started(f.read_text()) if motions.by_chance(l, f.stem)], [], f.name)
 
     def test_the_loading_bars_fade_starts_anywhere_in_its_pulse(self):
         self.reference = self.reference.with_name("refresh-button-arc.txt")

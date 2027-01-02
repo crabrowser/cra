@@ -6,8 +6,6 @@ MediaRowCell bounds 200 ms curve 0.00,0.00,0.58,1.00
 MediaRowCell bounds 200 ms curve 0.25,0.10,0.25,1.00
 MediaTile backgroundColor 100 ms curve 0.00,0.00,0.58,1.00
 MediaTile transform 100 ms curve 0.00,0.00,0.58,1.00
-NSTableRowView bounds 200 ms curve 0.00,0.00,0.58,1.00
-NSTableRowView bounds 200 ms curve 0.25,0.10,0.25,1.00
 NSView position.y 400 ms keyframes 25 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 ShellView.animateSidebar frames 260 ms

@@ -17,7 +17,6 @@ NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
 PagedGradientView colors 300 ms spring mass=1.00 stiffness=939 damping=61.3
 PagedGradientView colors 400 ms spring mass=1.00 stiffness=939 damping=61.3
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 ShellView.animateSidebar frames 260 ms
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00
 SidebarURLPill opacity 0.40→1.00 80 ms curve 0.00,0.00,1.00,1.00

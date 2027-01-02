@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -52,9 +53,10 @@ class RunTests(unittest.TestCase):
             copy = Path(folder)
             (copy / "build/Cra.app").mkdir(parents=True)
             (copy / "Sources/Cra").mkdir(parents=True)
-            (copy / "list").write_text("motion:Nowhere.body\n")
-            with self.assertRaisesRegex(SystemExit, "Nowhere.body"):
-                faults.run(copy, copy / "list", copy / "out")
+            for fault in ("motion:Nowhere.body", "setting:keptToItself"):
+                (copy / "list").write_text(fault + "\n")
+                with self.assertRaisesRegex(SystemExit, fault):
+                    faults.run(copy, copy / "list", copy / "out")
 
     def test_two_faults_with_one_scenario_try_it_without_a_fault_once(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -144,6 +146,11 @@ class PlantTests(unittest.TestCase):
             app = "\n".join(p.read_text() for p in (copy / "Sources/Cra").rglob("*.swift"))
             for hook in ('Fault.on == "command:"', 'Fault.on == "file:"', "Fault.ignored(loaded)", "Fault.slow("):
                 self.assertIn(hook, app)
+            # A setting the model keeps to itself can't be put back from outside: the copy didn't build with one.
+            model = (copy / "Packages/CraCore/Sources/CraCore/SidebarModel.swift").read_text()
+            planted = (copy / "Packages/CraCore/Sources/CraCore/Fault.swift").read_text()
+            for name in re.findall(r"private(?:\(set\))? var (\w+)", model):
+                self.assertNotIn(f"s.{name} = ", planted)
         self.assertFalse((ROOT / "Packages/CraCore/Sources/CraCore/Fault.swift").exists())
 
 

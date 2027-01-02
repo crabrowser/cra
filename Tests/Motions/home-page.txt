@@ -13,7 +13,6 @@ NSView position.y 400 ms keyframes 25 linear
 NSView shadowOpacity 240 ms spring mass=1.00 stiffness=987 damping=56.5
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 RiseCapsule opacity 0.00→1.00 520 ms spring mass=1.00 stiffness=247 damping=26.7
 RiseCapsule transform 520 ms spring mass=1.00 stiffness=247 damping=26.7
 RiseSiteTile opacity 0.00→1.00 520 ms spring mass=1.00 stiffness=247 damping=26.7

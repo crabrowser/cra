@@ -13,7 +13,6 @@ NSView position.x 400 ms spring mass=1.00 stiffness=939 damping=61.3
 NSView position.y 400 ms keyframes 25 linear
 NSViewBackingLayer transition fade 250 ms curve 0.25,0.10,0.25,1.00
 NewTabRowView position 220 ms curve 0.25,0.10,0.25,1.00
-PaneToolbarView backgroundColor 180 ms curve 0.42,0.00,0.58,1.00
 ShellView.animateSidebar frames 260 ms
 SidebarFaviconView transition fade 250 ms curve 0.25,0.10,0.25,1.00
 SidebarLabel transform.translation.x 110 ms curve 0.00,0.00,0.58,1.00

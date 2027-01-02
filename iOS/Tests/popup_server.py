@@ -5,11 +5,13 @@ to come back to from a refused address (PlainHTTPTests), two pages to swipe Back
 (PageGestureTests), links and a script redirect to other
 apps' addresses (ExternalLinkTests), a page naming two icons (TabSwitcherIconTests), a long page
 with a link to a short one and a two-tone page for the bottom bar's tests (CollapseBottomBarTests,
-PageUnderBarTests), a page that asks for the location (LocationTests), a site that never answers (StuckPageTests), a page that counts its loads (PageMemoryTests) and, given a certificate, the same pages over HTTPS with that certificate,
+PageUnderBarTests), a page that asks for the location (LocationTests), a site that never answers (StuckPageTests), a page that counts its loads (PageMemoryTests), videos that start by themselves (PageVideoTests) and, given a certificate, the same pages over HTTPS with that certificate,
 which the simulator can't verify (CertificateTests). `--second-port` serves the same pages over
 plain HTTP on another port; /port names its port (RecentTabsTests). No external requests."""
 import argparse
+import base64
 import html
+import pathlib
 import struct
 import zlib
 import ssl
@@ -101,6 +103,22 @@ class PopupHandler(BaseHTTPRequestHandler):
                   '<p id="photo">no photo</p>' + SOUND
                   + ''.join(f'<p>Line {n} of a page long enough to scroll.</p>' for n in range(1, 121)))
 
+    def videos(self):
+        """Three videos the page starts itself, as X's player does, and how each one went. They come inside the page:
+        WebKit asks a server for a video in byte ranges, which this one doesn't do."""
+        pages = pathlib.Path(__file__).resolve().parents[2] / 'Tests/Fixtures/Pages'
+        silent, sound = (base64.b64encode((pages / name).read_bytes()).decode() for name in ('film.mp4', 'clip.mp4'))
+        players = (('Muted', 'muted', sound), ('Silent', '', silent), ('Loud', '', sound))
+        self.page('<title>Videos</title><h1>Videos</h1>' + ''.join(
+            f'<p id="{name}">{name} loading</p><video {muted} playsinline width="160" data-name="{name}" '
+            f'src="data:video/mp4;base64,{data}"></video>' for name, muted, data in players) + '''<script>
+for (const video of document.querySelectorAll('video')) {
+  const say = text => document.getElementById(video.dataset.name).textContent = video.dataset.name + ' ' + text;
+  video.addEventListener('timeupdate', () => { if (video.currentTime > 0) { say('plays'); video.pause(); } });
+  video.play().catch(error => { if (error.name == 'NotAllowedError') say('waits for a tap'); });
+}
+</script>''')
+
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path == '/port':
@@ -131,6 +149,8 @@ function openBlank() {{
   child.document.close();
 }}
 </script>''', cookie=f'sourceSession={mode}; Path=/' if private else 'normalSession=normal; Path=/')
+        elif url.path == '/videos':
+            self.videos()
         elif url.path == '/nested':
             self.page('''<title>Original tab</title><h1>Original tab</h1>
 <p><a href="/plain">Another page</a></p>
