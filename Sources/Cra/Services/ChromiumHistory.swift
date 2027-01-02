@@ -32,8 +32,10 @@ final class ChromiumHistory {
     private var answers: [String: Answer] = [:]
     private var last: (profile: String, rows: [Row])?
     private var pending: Ask?
-    /// The search the engine is on, and how many bars ago it was asked for.
-    private var running: (query: String, profile: String, session: Int)?
+    /// The search the engine is on, and the bar that asked for it. By number: the engine skips a search another overtakes
+    /// and answers it with no pages, which aren't those of the same words typed again.
+    private var running: (number: Int, query: String, profile: String, session: Int)?
+    private var searches = 0
     private var session = 0
     private var waiting: ScheduledWork?
     private var lastScan: TimeInterval?
@@ -86,11 +88,15 @@ final class ChromiumHistory {
 
     private func search(_ q: String, _ p: String, profile: UUID?, profilePath: String?, known: @escaping @MainActor () -> Set<String>) {
         let asked = session, started = clock.now
-        running = (q, p, asked)
+        searches += 1
+        let number = searches
+        running = (number, q, p, asked)
+        // An answer before the call returns is no search: the profile's history isn't open yet.
+        var searched = false
         CraEngineRuntime.searchHistory(q, profilePath: profilePath, maxCount: ChromiumHistorySearch.maxResults) { [weak self] found in
             MainActor.assumeIsolated {
                 // A search overtaken by another, or of a bar that has closed since, is dropped.
-                guard let self, let running = self.running, running == (q, p, asked) else { return }
+                guard let self, self.running?.number == number else { return }
                 self.running = nil
                 self.lastScan = self.clock.now.timeIntervalSince(started)
                 guard asked == self.session, let pending = self.pending else { return }
@@ -98,7 +104,7 @@ final class ChromiumHistory {
                 let entries = ChromiumHistorySearch.entries(pages, known: known(), profile: profile)
                 let keys = SuggestionEngine.searchables(entries.map { ($0.title, $0.url) })
                 let rows = Array(zip(entries, keys)).map { Row(entry: $0.0, key: $0.1) }
-                self.answers["\(p)|\(q)"] = Answer(rows: rows, whole: found.count < ChromiumHistorySearch.maxResults)
+                self.answers["\(p)|\(q)"] = Answer(rows: rows, whole: searched && found.count < ChromiumHistorySearch.maxResults)
                 self.last = (p, rows)
                 if pending.key == "\(p)|\(q)" || self.narrowed(pending.query, pending.profile) {
                     self.pending = nil
@@ -108,6 +114,7 @@ final class ChromiumHistory {
                 pending.done()
             }
         }
+        searched = true
     }
 
     /// Answers `q` from the longest query it continues whose pages are all there are.

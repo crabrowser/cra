@@ -44,6 +44,7 @@ enum CommandBarIndexTests {
         changedSiteShortcutHoldsOnceSeeded()
         editedAddressListsItsPages()
         typingSearchesTheWholeHistoryNoMoreThanItHasTo()
+        onlyASearchThatRanSaysThereAreNoMorePages()
         print("Command bar index: \(checks) checks passed")
     }
 
@@ -333,6 +334,42 @@ enum CommandBarIndexTests {
         engine.endSession()
         clock.advance(by: 1)
         check(CraEngineRuntime.historyAsked == ["zq", "zq", "zqta"], "a closed bar searches for nothing: \(CraEngineRuntime.historyAsked)")
+    }
+
+    /// The engine answers a search that another overtook, and one before the profile's history is open, with no pages. Taken
+    /// for all there are, every longer word found nothing until the bar closed.
+    // promise: #3321
+    @MainActor
+    private static func onlyASearchThatRanSaysThereAreNoMorePages() {
+        let app = AppComposition(clock: ManualScheduler()), bindings = KeyBindingRegistry()
+        let engine = SuggestionEngine(store: app.store, bindings: bindings)
+        defer { withExtendedLifetime((app, bindings)) {} }
+        func type(_ text: String) { engine.fetchHistory(for: text) {} }
+        func found(_ typed: String) -> [String] {
+            engine.suggestions(for: typed, mode: .newTab, currentTabID: nil).items.filter { $0.kind == .history }.map(\.title)
+        }
+        let page: [String: Any] = ["url": "https://pages.example.com/1", "title": "Zqtask board", "visitCount": 1, "lastVisit": 1_700_000_000.0]
+        let rows = CraEngineRuntime.stubHistoryRows
+        CraEngineRuntime.historyAsked = []
+        CraEngineRuntime.holdsHistory = true
+        defer { CraEngineRuntime.holdsHistory = false; CraEngineRuntime.heldHistory = []; CraEngineRuntime.stubHistoryRows = rows }
+
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        for text in ["zq", "yy", "zq"] { type(text) }
+        check(CraEngineRuntime.historyAsked == ["zq", "yy", "zq"], "other words, and the first again, are searches of their own: \(CraEngineRuntime.historyAsked)")
+        for answer in [[], [], [page]] { CraEngineRuntime.heldHistory.removeFirst()(answer) }
+        type("zqt")
+        check(found("zqt") == ["Zqtask board"], "the skipped search's empty answer isn't the later one's: \(found("zqt"))")
+        engine.endSession()
+
+        CraEngineRuntime.holdsHistory = false
+        CraEngineRuntime.stubHistoryRows = []
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        type("zq")
+        CraEngineRuntime.stubHistoryRows = [page]
+        type("zqt")
+        check(found("zqt") == ["Zqtask board"], "the next letter asks again when the history wasn't open: \(found("zqt"))")
+        engine.endSession()
     }
 
     /// ⌘L on a search page, one letter deleted: the other pages the address begins are listed. The field's https://

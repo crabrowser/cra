@@ -40,10 +40,12 @@ public enum ChromiumHistorySearch {
         return shorter.count >= minimumLength && longer.hasPrefix(shorter) && plain(longer)
     }
 
-    /// Whether the page has a word starting with each word of `query`, in its title or address.
+    /// Whether the page has a word starting with each word of `query` (one `narrows` takes), in its title or address. A
+    /// word also starts where another script ends, as it does for Chromium: "tower" finds 東京tower.
     public static func matches(_ query: String, title: String, url: String) -> Bool {
-        let words = "\(title) \(url.removingPercentEncoding ?? url)".lowercased().split { !$0.isLetter && !$0.isNumber }
-        return query.split(separator: " ").allSatisfy { typed in words.contains { $0.hasPrefix(typed) } }
+        let words = "\(title) \(url.removingPercentEncoding ?? url)".lowercased().utf8
+            .split { !((48...57).contains($0) || (97...122).contains($0)) }
+        return query.utf8.split(separator: 32).allSatisfy { typed in words.contains { $0.starts(with: typed) } }
     }
 
     /// One page of the engine's answer.

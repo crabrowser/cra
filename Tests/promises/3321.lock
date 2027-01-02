@@ -1,4 +1,6 @@
 #3321  Packages/CraCore/Tests/CraCoreTests/ChromiumHistorySearchTests.swift::aLongerQueryNarrowsAShorterOne  c43e56e5321d
 #3321  Packages/CraCore/Tests/CraCoreTests/ChromiumHistorySearchTests.swift::aPageMatchesByTheStartsOfItsWords  14b432045d1e
 #3321  Packages/CraCore/Tests/CraCoreTests/ChromiumHistorySearchTests.swift::aSlowSearchWaitsForAPause  57bad739a9c0
+#3321  Packages/CraCore/Tests/CraCoreTests/ChromiumHistorySearchTests.swift::aWordStartsWhereAnotherScriptEnds  69010f101def
+#3321  Tests/CommandBarIndexTests.swift::onlyASearchThatRanSaysThereAreNoMorePages  44da0a68d2c8
 #3321  Tests/CommandBarIndexTests.swift::typingSearchesTheWholeHistoryNoMoreThanItHasTo  7e1c3d25329c

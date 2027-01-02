@@ -67,6 +67,16 @@ struct ChromiumHistorySearchTests {
         #expect(!ChromiumHistorySearch.matches("task x", title: "Task", url: "https://example.com/"))
     }
 
+    /// A title in two scripts without a space between them, and an accent written as a mark of its own.
+    @Test(.bug("https://github.com/crabrowser/cra/issues/3321"))
+    func aWordStartsWhereAnotherScriptEnds() {
+        #expect(ChromiumHistorySearch.matches("tower", title: "東京Tower", url: "https://example.com/"))
+        #expect(ChromiumHistorySearch.matches("youtube", title: "動画をYouTubeで見る", url: "https://example.com/"))
+        #expect(ChromiumHistorySearch.matches("github", title: "개발github", url: "https://example.com/"))
+        #expect(ChromiumHistorySearch.matches("cafe", title: "Cafe\u{301} menu", url: "https://example.com/"))
+        #expect(!ChromiumHistorySearch.matches("ower", title: "東京Tower", url: "https://example.com/"))
+    }
+
     /// A short history is searched at every letter, as before; a long one once the typing pauses.
     @Test(.bug("https://github.com/crabrowser/cra/issues/3321"))
     func aSlowSearchWaitsForAPause() {
