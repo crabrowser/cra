@@ -2,8 +2,25 @@
 {"id": "FullscreenVideoSpaces.contains(_:)", "takes": [["self", "FullscreenVideoSpaces"], ["tab", "UUID"]], "gives": "Bool", "cases": [
   {"name": "edge 1", "in": {"self":{},"tab":"00000007-0000-4000-8000-000000000007"}, "out": false}
 ]},
+{"id": "FullscreenVideoSpaces.coveringVideoYields(screen:pointer:)", "takes": [["screen", "CGRect"], ["pointer", "CGPoint"]], "gives": "Bool", "cases": [
+  {"name": "edge 1", "in": {"pointer":{"x":2500,"y":-500},"screen":{"height":1.88,"width":899,"x":2.88,"y":900}}, "out": false},
+  {"name": "edge 2", "in": {"pointer":{"x":2499,"y":6876.081},"screen":{"height":10000,"width":2.5,"x":2.5,"y":10.537}}, "out": false},
+  {"name": "edge 3", "in": {"pointer":{"x":0,"y":4},"screen":{"height":10000.01,"width":25,"x":-50,"y":3}}, "out": false},
+  {"name": "edge 4", "in": {"pointer":{"x":323.462,"y":500},"screen":{"height":322.462,"width":321.462,"x":322.462,"y":-322.462}}, "out": false},
+  {"name": "edge 5", "in": {"pointer":{"x":5,"y":1250},"screen":{"height":1081,"width":108.555,"x":0,"y":255}}, "out": true}
+]},
 {"id": "FullscreenVideoSpaces.keepsPage(whenLeaving:)", "takes": [["self", "FullscreenVideoSpaces"], ["tab", "UUID"]], "gives": "Bool", "cases": [
   {"name": "edge 1", "in": {"self":{},"tab":"00000002-0000-4000-8000-000000000002"}, "out": false}
+]},
+{"id": "FullscreenVideoSpaces.mode(ownSpace:instant:windowFullscreen:)", "takes": [["ownSpace", "Bool"], ["instant", "Bool"], ["windowFullscreen", "Bool"]], "gives": "FullscreenVideoSpaces.Mode", "cases": [
+  {"name": "edge 1", "in": {"instant":false,"ownSpace":false,"windowFullscreen":false}, "out": "browserWindow"},
+  {"name": "edge 2", "in": {"instant":true,"ownSpace":false,"windowFullscreen":false}, "out": "instant"},
+  {"name": "edge 3", "in": {"instant":false,"ownSpace":true,"windowFullscreen":false}, "out": "ownSpace"},
+  {"name": "edge 4", "in": {"instant":false,"ownSpace":false,"windowFullscreen":true}, "out": "browserWindow"},
+  {"name": "edge 5", "in": {"instant":true,"ownSpace":false,"windowFullscreen":true}, "out": "browserWindow"},
+  {"name": "edge 6", "in": {"instant":false,"ownSpace":true,"windowFullscreen":true}, "out": "ownSpace"},
+  {"name": "edge 7", "in": {"instant":true,"ownSpace":true,"windowFullscreen":false}, "out": "ownSpace"},
+  {"name": "edge 8", "in": {"instant":true,"ownSpace":true,"windowFullscreen":true}, "out": "ownSpace"}
 ]},
 {"id": "FullscreenVideoSpaces.page(_:fullscreen:setting:movable:closing:tabCloses:)", "takes": [["self", "FullscreenVideoSpaces"], ["tab", "UUID"], ["fullscreen", "Bool"], ["setting", "Bool"], ["movable", "Bool"], ["closing", "Bool"], ["tabCloses", "Bool"]], "gives": "FullscreenVideoSpaces.Step", "cases": [
   {"name": "edge 1", "in": {"closing":true,"fullscreen":true,"movable":true,"self":{},"setting":true,"tab":"00000004-0000-4000-8000-000000000004","tabCloses":true}, "out": {"result":"window","self":{"changed":{}}}},

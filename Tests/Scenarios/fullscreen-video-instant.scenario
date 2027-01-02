@@ -1,0 +1,50 @@
+# Settings ▸ Tabs & Links ▸ Behavior ▸ "Full-screen videos without the animation" (not in Arc, off by default): a video's
+# full screen takes the page alone into a window that covers the screen at once, above the menu bar and the Dock, on
+# the desktop it was on: no Space of its own, and the browser window stays as it was. Esc brings the page back into its
+# tab, and so does ⌃⌘F. A page in a window that is full screen already fills that window. The decisions are
+# FullscreenVideoSpacesTests; the harness half is BrowserManagerLifecycleTests.fullscreenVideoOwnSpaceCase.
+requires screen
+# Cra has to come to the front to have a key window; a page only takes focus in a key window.
+env CRA_TEST_BACKGROUND=0
+budget rss=900 stalls50=40
+pace 0.5
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "showToolbar": false, "fullscreenVideosInstant": true}
+cra://debug?windowSize=1200x800
+cra://open?url=${ORIGIN}/sound-video.html?n=video
+expect-log GET /sound-video.html\?n=video
+wait 2
+cra://debug?activate=1
+wait 1
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.documentElement.requestFullscreen().then(()=>'entered')","awaitPromise":true,"userGesture":true}
+expect-log "value":"entered"
+expect-log page full screen over the whole screen
+expect-log video space: covers the screen
+wait 1
+# The video's window covers its screen and has the keys; neither window is full screen in macOS's way.
+cra://debug?videoSpace=entered
+expect-log video space entered: main0 spaces=1 standIns=1 window fullscreen=0 [0-9A-F]{8} fullscreen=0 key=1 page=1 barFill=- covers=1
+expect-log video space entered: key=video
+reject-log full screen: entering
+
+# Esc: the page leaves its full screen and comes back into its tab, and no window is left behind.
+cra://debug?key=%1B,53,0&page=1&target=videoSpace
+expect-log video space: closes, the page comes back into its tab
+expect-log page back in its tab from its own Space
+wait 1
+cra://debug?videoSpace=home
+expect-log video space home: main0 spaces=0 standIns=0 window fullscreen=0
+expect-log video space home: key=main .*videoWindows=0$
+cra://debug?cdp=Runtime.evaluate&params={"expression":"'home:'+!!document.fullscreenElement"}
+expect-log Cra cdp Runtime.evaluate .*"value":"home:false"
+
+# ⌃⌘F over the video: the page leaves its full screen and comes home too.
+cra://debug?cdp=Runtime.evaluate&params={"expression":"document.documentElement.requestFullscreen().then(()=>'again')","awaitPromise":true,"userGesture":true}
+expect-log "value":"again"
+wait 1
+cra://debug?videoSpace=leave&leave=1
+expect-log video space: left by the user, the page comes back into its tab
+wait 1
+cra://debug?videoSpace=left
+expect-log video space left: main0 spaces=0 standIns=0 window fullscreen=0
+expect-log video space left: key=.*videoWindows=0$
+reject-log fault:

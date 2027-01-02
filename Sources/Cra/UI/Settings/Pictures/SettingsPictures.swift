@@ -936,6 +936,24 @@ extension SettingsArt {
 }
 
 extension SettingsArt {
+    /// Behavior ▸ "Full-screen videos without the animation": the video alone and black, over nearly all of the card.
+    static var fullscreenVideosInstant: some View {
+        let t = ArtTint.sky
+        return ArtCanvas(tint: t) {
+            ZStack(alignment: .bottomLeading) {
+                RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.black)
+                ArtSymbol(name: "play.fill", size: 13, color: .white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Capsule().fill(Color.white.opacity(0.35)).frame(width: 66, height: 1.4)
+                    .overlay(alignment: .leading) { Capsule().fill(t.theme).frame(width: 25, height: 1.4) }
+                    .padding(.leading, 6).padding(.bottom, 5)
+            }
+            .frame(width: 78, height: 44)
+            .artLift()
+            .at(5, 6)
+        }
+    }
+
     /// Behavior ▸ "Tuck Picture in Picture away at the screen’s edge": the browser window whole, the video past the
     /// screen's right edge but for a strip with the chevron that brings it back (PictureInPictureStripView).
     static var pictureInPictureTucksAway: some View {

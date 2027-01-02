@@ -122,6 +122,7 @@ enum LinkTabPlacement { typealias Slot = SidebarStore.LinkSlot }
         var translateWithGoogle = false
         /// Settings ▸ Advanced ▸ "Full-screen videos in their own Space" (FullscreenVideoSpaces), off by default.
         var fullscreenVideosOwnSpace = false
+        var fullscreenVideosInstant = false
         func keepsActive(url: String) -> Bool { keepActiveHosts.contains(URL(string: url)?.host ?? "") }
         var defaultLinkDestination: LinkDestination = .littleWindowInUse
         var linkRoutes: [LinkRoute] = []

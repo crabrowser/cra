@@ -868,6 +868,18 @@ public struct AppSettings: Codable, Equatable {
     /// Discord #ideas (9 Dec 2026), not in Arc: a page's own full screen (a video's) goes into a window of its own on its
     /// own Space, and the browser window stays as it was (FullscreenVideoSpaces). Off, as in Arc.
     public var fullscreenVideosOwnSpace: Bool = false
+    /// Not in Arc: a page's own full screen (a video's) covers the screen at once, without macOS's animation or a Space
+    /// of its own (FullscreenVideoSpaces.Mode.instant). Off, as in Arc.
+    public var fullscreenVideosInstant: Bool = false
+    /// The two ways a full-screen video leaves the browser window as it was: turning one on turns the other off.
+    public mutating func setFullscreenVideosOwnSpace(_ on: Bool) {
+        fullscreenVideosOwnSpace = on
+        if on { fullscreenVideosInstant = false }
+    }
+    public mutating func setFullscreenVideosInstant(_ on: Bool) {
+        fullscreenVideosInstant = on
+        if on { fullscreenVideosOwnSpace = false }
+    }
     /// The Site Control Center's Automatic Picture-In-Picture switch, per site like Arc's (#326):
     /// a site's own choice, which outlasts a change to `autoPictureInPicture`.
     public var autoPictureInPictureSites: [String: Bool] = [:]
@@ -1652,6 +1664,7 @@ extension AppSettings {
         autoPictureInPictureOnMinimize = try c.decodeIfPresent(Bool.self, forKey: .autoPictureInPictureOnMinimize) ?? true
         pictureInPictureTucksAway = try c.decodeIfPresent(Bool.self, forKey: .pictureInPictureTucksAway) ?? false
         fullscreenVideosOwnSpace = try c.decodeIfPresent(Bool.self, forKey: .fullscreenVideosOwnSpace) ?? false
+        fullscreenVideosInstant = try c.decodeIfPresent(Bool.self, forKey: .fullscreenVideosInstant) ?? false
         autoPictureInPicturePausedUntil = (try? c.decode([String: Date].self, forKey: .autoPictureInPicturePausedUntil)) ?? [:]
         autoPictureInPictureSites = (try? c.decodeIfPresent([String: Bool].self, forKey: .autoPictureInPictureSites)) ?? [:]
         let old = try decoder.container(keyedBy: LegacyKeys.self)

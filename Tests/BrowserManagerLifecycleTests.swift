@@ -429,6 +429,18 @@ enum BrowserManagerLifecycleTests {
         manager.browser(arcPage, didChangeFullscreen: true)
         expect(observer.videoSpaces.count == spaces && observer.fullscreenChanges.last.map { $0.fullscreen && $0.tab == arc } == true,
                "with the setting off the window goes full screen with the page")
+        manager.browser(arcPage, didChangeFullscreen: false)
+
+        // "Full-screen videos without the animation": a window of its own too, over the whole screen and on no Space.
+        store.settings.fullscreenVideosInstant = true
+        let windowChanges = observer.fullscreenChanges.count
+        manager.browser(arcPage, didChangeFullscreen: true)
+        expect(observer.videoSpaces.last.map { $0.opens && $0.tab == arc && $0.covering } == true
+               && observer.fullscreenChanges.count == windowChanges,
+               "without the animation the page covers the screen, and the browser window doesn't go full screen")
+        manager.browser(arcPage, didChangeFullscreen: false)
+        expect(observer.videoSpaces.last.map { !$0.opens && $0.tab == arc && $0.pageStays } == true, "and it comes back into its tab")
+        manager.bringPageHome(arc)
         manager.closeAll()
     }
 
@@ -8898,15 +8910,15 @@ private final class Observer: BrowserManagerDelegate {
     var fullscreenChanges: [(fullscreen: Bool, tab: UUID)] = []
     func browserManager(fullscreen: Bool, tabID: UUID) { fullscreenChanges.append((fullscreen, tabID)) }
     func browserManager(exclusiveAccessToast toast: ExclusiveAccessNotice.Toast, tabID: UUID) {}
-    var videoSpaces: [(opens: Bool, tab: UUID, pageStays: Bool)] = []
+    var videoSpaces: [(opens: Bool, tab: UUID, pageStays: Bool, covering: Bool)] = []
     /// Where the window puts a page that goes into its own Space.
     let videoSpaceHost = NSView()
-    func browserManager(videoSpaceOpens tabID: UUID, page: NSView) {
-        videoSpaces.append((true, tabID, true))
+    func browserManager(videoSpaceOpens tabID: UUID, page: NSView, covering: Bool) {
+        videoSpaces.append((true, tabID, true, covering))
         page.removeFromSuperview()
         videoSpaceHost.addSubview(page)
     }
-    func browserManager(videoSpaceCloses tabID: UUID, pageStays: Bool) { videoSpaces.append((false, tabID, pageStays)) }
+    func browserManager(videoSpaceCloses tabID: UUID, pageStays: Bool) { videoSpaces.append((false, tabID, pageStays, false)) }
     func browserManagerDevToolsHost(for tabID: UUID) -> NSView? { nil }
     func browserManagerDevToolsChanged() {}
     var devToolsKeys: [UUID] = []

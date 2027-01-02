@@ -217,6 +217,7 @@ setting	folderCards	scenarios folder-cards-apart,folder-cards-move-with-rows,sid
 setting	folderCardsTodayOnly	scenarios folder-cards-today-only,folder-cards-today-only-extension,folder-cards-today-only-auto-color
 setting	folderPreviews	scenarios folder-previews-off,expanded-folder-preview
 setting	followSidebarOrderOnClose	scenarios close-sidebar-order,close-sidebar-above
+setting	fullscreenVideosInstant	scenarios fullscreen-video-instant
 setting	fullscreenVideosOwnSpace	scenarios fullscreen-video-own-space
 setting	glassStyle	scenarios clear-glass,clear-glass-tile-sizes,sidebar-glass-buttons-dark
 setting	groupAutoColor	scenarios tab-group-auto-color
