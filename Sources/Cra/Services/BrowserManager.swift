@@ -242,6 +242,7 @@ final class TabRuntime {
 @MainActor
 protocol BrowserManagerDelegate: AnyObject {
     func browserManagerDidUpdate(_ tabID: UUID)
+    func browserManagerDidUpdatePageInfo(_ tabID: UUID)
     /// A page began to make sound.
     func browserManagerSoundStarted()
     /// The status bubble's text (a hovered link's URL, "" when the pointer leaves it) and the tab whose page shows it.
@@ -2560,7 +2561,9 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
         if !browser.isIncognito, let rt = runtimes[id], rt.historyTitle.takes(at: clock.now) {
             store.retitleVisit(url: rt.historyTitle.visit ?? browser.currentURL, title: title)
         }
-        delegate?.browserManagerDidUpdate(id)
+        // The row observes its tab. A badge changing behind us needs no window-wide refresh.
+        if visibleTabIDs.contains(id) { delegate?.browserManagerDidUpdate(id) }
+        else { delegate?.browserManagerDidUpdatePageInfo(id) }
     }
 
     func browser(_ browser: CraBrowser, didChangeMediaCapture capturing: Bool) {
