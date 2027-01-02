@@ -47,6 +47,7 @@ suite "Every behaviour has a check" python3 -I scripts/behaviours.py
 suite "Behaviour list check" python3 Tests/test_behaviours.py
 suite "Behaviour trace" python3 Tests/test_behaviour_trace.py
 suite "Slower than the baseline" python3 Tests/test_slower.py
+suite "Benchmark process groups" python3 Tests/test_fp.py
 suite "Animations a scenario starts" python3 Tests/test_motions.py
 suite "Deliberate faults" python3 Tests/test_faults.py
 suite "Films of a window compared" python3 Tests/test_outside.py
