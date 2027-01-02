@@ -56,6 +56,10 @@ over, back to one page each time, and reads its memory there; `scripts/perf/soak
 caches are warm, what a round wrote to disk and what a quiet minute costs. Run the two builds side by side, so they see
 the same Mac, and `PARTS=windows` (or another part) to find which part of a round grows.
 
+`soak.py` also counts the app's windows, as macOS lists them, and fails when a round leaves more behind. Its memory slope
+alone showed a closed window that stayed (2.6 MB each with an empty sidebar) only to someone who looked, and `slower.py`
+compares with 1.0.8, which kept them too.
+
 - **Interleave, and compare ranges.** The same build moves 10–20 % between runs on a Mac in use
   (Trend Micro, other builds, agents). Runs of the two builds alternate, and a row is different only
   when the min–max ranges separate. One run that disagrees with another is noise, not a finding.
@@ -379,6 +383,43 @@ wakeups at 1 and 12 tabs, against a control run with a switch that changes nothi
 Trap, until 1 Jan 2027: a process that ended during `bench.sh`'s idle stretch took its whole CPU time out of the total, so
 numbers from before then can be too low for idle CPU at one tab. Now a stretch is read every five seconds and compared
 process by process, without its highest slice (a one-off, like a component Chromium fetched).
+
+### Done 2 Jan 2027: closed windows leave memory again (#3318)
+
+From 1.0.4 to 1.0.9 every closed browser window stayed in memory with its whole sidebar. Three closures of the sidebar's
+width handle (responsive tab titles) held the window they sat in: in `MainWindowController.init`, `window` is the local
+constant, not the property. The store answers for a window that is gone with the one in use, so each dead sidebar followed
+it: an incognito window coming to the front dropped every space's column in all of them, and closing it built them again.
+
+A sidebar of 170 made-up tabs in five spaces, an incognito window opened on a page and closed twenty times, the main
+thread's stalls of 8 ms or more added up, two runs of each build in turn (`CRA_HITCH_LOG`, M1 Pro, macOS 27.2.1):
+
+| | Round 1 | Round 20 |
+|---|---|---|
+| Opening it, before | 126–134 ms | 813–820 ms |
+| Opening it, after | 134–146 ms | 112–118 ms |
+| Closing it, before | 64–90 ms | 430–435 ms |
+| Closing it, after | 65–70 ms | 65–78 ms |
+| Windows in memory, before | 2 | 21 |
+| Windows in memory, after | 1 | 1 |
+
+The twenty dead sidebars did the same work as the real one for everything else too. In the same runs, the main thread's
+stalls for one of each after round 20 (four of each in both runs, new tab eight):
+
+| | Before | After |
+|---|---|---|
+| Cra coming to the front (its notification alone) | 0–80 ms | 0–28 ms |
+| Next Space | 100–233 ms | 21–80 ms |
+| Next Tab | 142–196 ms | 26–58 ms |
+| The command bar opening or closing (New Tab) | 62–146 ms | 17–76 ms |
+
+`PARTS=windows ROUNDS=10 scripts/perf/soak.sh`, two runs of each in turn: the main process grew 13–14 MB from round 5 to 10
+before (2.6 MB a window) and 0 after. The quiet minute after it took 1.9–2.0 s of the main process's CPU time and
+456–491 mJ before, 1.5–1.6 s and 214–245 mJ after, with the same wakeups (694–823) and disk writes (0.01–0.03 MB).
+
+A closed window's pager and lists now stand still from the moment it closes, and should something hold one again, its views
+go a second later. `closed-windows-leave-memory.scenario` had counted controllers, which were freed; `windowsHeld` now
+counts the windows too, and `closed-window-freed.scenario` holds every kind to it.
 
 ### 3. Leave CEF (browser process, ~50 MB at 20 tabs; any Chromium version)
 

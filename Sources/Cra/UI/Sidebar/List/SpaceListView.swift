@@ -217,6 +217,11 @@ final class SpaceListView: NSView, NSDraggingSource {
     /// Changes while hidden or paged offscreen defer rebuilds until this list comes into sight.
     private var stale = false
     private var windowObservers: [NSObjectProtocol] = []
+    /// Out of a window it was in, as a removed column's list is on its way out.
+    private var leftWindow = false
+    /// Scenarios: lists built after their window closed or on their way out (cra://debug?closedWindows=).
+    private static var buildsInClosed = 0
+    static var debugClosed: String { "lists=\(all.allObjects.filter { $0.ui.windowClosed }.count) builds=\(buildsInClosed)" }
     private(set) var pagerVisible = true
 
     @discardableResult
@@ -658,9 +663,13 @@ final class SpaceListView: NSView, NSDraggingSource {
     // MARK: Model
 
     private var shouldSyncNow: Bool {
-        guard pagerVisible, !isHiddenOrHasHiddenAncestor else { return false }
-        guard let window else { return !synced }
-        return window.isVisible
+        SidebarListBuild.now(.init(pageShown: pagerVisible, hidden: isHiddenOrHasHiddenAncestor, windowVisible: window?.isVisible,
+                                   built: synced, leftWindow: leftWindow, windowClosed: ui.windowClosed))
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        leftWindow = window != nil && newWindow == nil
     }
 
     override func viewDidMoveToWindow() {
@@ -715,6 +724,7 @@ final class SpaceListView: NSView, NSDraggingSource {
         let t1 = DispatchTime.now().uptimeNanoseconds
         if let built { apply(built) }
         let t2 = DispatchTime.now().uptimeNanoseconds
+        if ui.windowClosed || leftWindow { Self.buildsInClosed += 1 }
         Self.stats.add(rows: built?.rows.count ?? 0, build: Double(t1 - t0) / 1e6, apply: Double(t2 - t1) / 1e6, models: Self.modelsBuilt)
         Self.modelsBuilt = 0
     }

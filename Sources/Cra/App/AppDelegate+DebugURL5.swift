@@ -82,9 +82,22 @@ extension AppDelegate {
         }
         // closeSleptPages=1: the slept-page budget's pass now, not at the next minute (#616).
         if dict["closeSleptPages"] != nil { for w in mainWindows { w.browsers.closeSleptPages() }; return true }
-        // windowsHeld=<label>: browser windows and Little Windows in memory, beside those open (ObserverBag.alive).
+        // windowsHeld=<label>: browser windows and Little Windows in memory, beside those open (ClosedWindows.inMemory).
         if let label = dict["windowsHeld"] {
-            CraLog.note("windows held \(label): \(ObserverBag.alive) in memory, \(mainWindows.count + littleWindows.count) open")
+            CraLog.note("windows held \(label): \(ClosedWindows.inMemory) in memory, \(mainWindows.count + littleWindows.count) open")
+            return true
+        }
+        // closedWindows=keep: a closed window keeps its views from now on; =hold: Cra holds each one that closes; =release:
+        // those go, and the next one loses its views as usual (ClosedWindows). Any other value logs "closed windows <label>:
+        // held=<n> lists=<n> builds=<n>": those held, the tab lists left in closed windows, and how often one was built
+        // after its window closed or on its way out of it.
+        if let label = dict["closedWindows"] {
+            switch label {
+            case "keep": ClosedWindows.keepsViews = true
+            case "hold": ClosedWindows.holds = true
+            case "release": ClosedWindows.keepsViews = false; ClosedWindows.held = []
+            default: CraLog.note("closed windows \(label): held=\(ClosedWindows.held.count) \(SpaceListView.debugClosed)")
+            }
             return true
         }
         // What waking the Mac does (#275), without sleeping it: the cards re-read, one pass.

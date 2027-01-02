@@ -489,6 +489,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         tabSwitcher.onClose = { [weak self] in self?.closeSwitcherCard($0) }
 
         wireActions()
+        // `self.window` in these, not the `window` this initializer made: a strong one, kept by a view of the window, kept
+        // every closed window with its whole sidebar in memory.
         // Arc's drag of the sidebar's edge (#287, SidebarResize): the edge stays under the pointer,
         // a slow drag snaps to 228 pt with a haptic tick, and the sidebar hides under 82 pt and
         // comes back at 164 if the drag returns before letting go.
@@ -498,7 +500,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             hiddenByResize = false
             // Responsive tab titles hold in this window until the drag ends, then each of its rows changes once
             // (ResponsiveTitleBoard).
-            ResponsiveTitles.sharedIfInitialized?.resizeBegan(window)
+            ResponsiveTitles.sharedIfInitialized?.resizeBegan(self.window)
         }
         shell.resizeHandle.onResize = { [weak self] translation, speed in
             guard let self, var resize = sidebarResize else { return }
@@ -541,16 +543,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
             hiddenByResize = false
             store.prefs.sidebarWidth = Double(shell.sidebarWidth)
             lastSidebarWidth = shell.sidebarWidth
-            ResponsiveTitles.sharedIfInitialized?.resizeEnded(window)
+            ResponsiveTitles.sharedIfInitialized?.resizeEnded(self.window)
         }
         // Arc: a double click on the edge gives the sidebar its default width, 228 pt (#819).
         shell.resizeHandle.onDoubleClick = { [weak self] in
             guard let self, sidebarResize == nil else { return }
             let width = CGFloat(SidebarResize.doubleClickWidth)
-            ResponsiveTitles.sharedIfInitialized?.resizeBegan(window)
+            ResponsiveTitles.sharedIfInitialized?.resizeBegan(self.window)
             shell.sidebarWidth = width
             shell.layoutSubtreeIfNeeded()
-            ResponsiveTitles.sharedIfInitialized?.resizeEnded(window)
+            ResponsiveTitles.sharedIfInitialized?.resizeEnded(self.window)
             store.prefs.sidebarWidth = Double(width)
             lastSidebarWidth = width
             CraLog.note("sidebar edge double click: \(Int(width)) pt")

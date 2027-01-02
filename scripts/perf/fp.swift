@@ -1,5 +1,7 @@
 // fp <pid> [--self]: physical footprint (MB), CPU time (ns), wakeups and MB written to disk and energy (nJ, what macOS bills the process: CPU and GPU work) summed over the pid's process tree
 // (--self: that process alone), with the same per process kind and CPU, wakeups, MB written and energy of each process, as one JSON line. Built by bench.sh.
+// "windows": the process's own windows the size of a browser window or a Little Window, shown or not, as macOS counts them.
+import CoreGraphics
 import Darwin
 import Foundation
 func children(_ p: pid_t) -> [pid_t] {
@@ -28,7 +30,13 @@ for p in all {
     kwk[k, default: 0] += ri.ri_pkg_idle_wkups + ri.ri_interrupt_wkups
 }
 var tb = mach_timebase_info(); mach_timebase_info(&tb)
-let out: [String: Any] = ["procs": all.count, "fpMB": Double(fp) / 1048576, "cpuNs": Double(cpu) * Double(tb.numer) / Double(tb.denom), "wakeups": wk, "wroteMB": Double(wrote) / 1048576, "energyNj": energy,
+let listed = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
+let windows = listed.filter { w in
+    guard w[kCGWindowOwnerPID as String] as? Int == Int(root), w[kCGWindowLayer as String] as? Int == 0,
+          let b = w[kCGWindowBounds as String] as? [String: Double] else { return false }
+    return (b["Width"] ?? 0) >= 400 && (b["Height"] ?? 0) >= 400
+}.count
+let out: [String: Any] = ["procs": all.count, "windows": windows, "fpMB": Double(fp) / 1048576, "cpuNs": Double(cpu) * Double(tb.numer) / Double(tb.denom), "wakeups": wk, "wroteMB": Double(wrote) / 1048576, "energyNj": energy,
   "kindsMB": kinds.mapValues { Double($0) / 1048576 }, "kindsCpuNs": kcpu.mapValues { Double($0) * Double(tb.numer) / Double(tb.denom) }, "kindsWk": kwk,
   "each": each.mapValues { [Double($0[0]) * Double(tb.numer) / Double(tb.denom), Double($0[1]), Double($0[2]) / 1048576, Double($0[3])] }]
 print(String(data: try! JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]), encoding: .utf8)!)

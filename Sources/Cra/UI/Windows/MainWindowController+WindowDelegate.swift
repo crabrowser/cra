@@ -1221,6 +1221,7 @@ extension MainWindowController {
     /// the sidebar) and it lets go of everything that would keep it alive.
     func tearDown() {
         isTornDown = true
+        sidebarUI.windowClosed = true
         overlayRaiseWaits = false
         shell.autoHideToolbar = false
         // The glow's looks and resize observer end with the window.
@@ -1258,6 +1259,22 @@ extension MainWindowController {
         for child in window?.childWindows ?? [] {
             window?.removeChildWindow(child)
             child.orderOut(nil)
+        }
+        emptyOnceOffScreen()
+    }
+
+    /// How long a closed window keeps its views: past AppKit's own closing animation, which draws them.
+    static let closedWindowKeepsViews: TimeInterval = 1
+
+    /// Nothing holds a closed window once its closing animation is over. Should something still do, its views go then, so
+    /// it costs no more than an empty window and nothing in it goes on following the store.
+    private func emptyOnceOffScreen() {
+        guard let window else { return }
+        if ClosedWindows.holds { ClosedWindows.held.append(window) }
+        guard !ClosedWindows.keepsViews else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.closedWindowKeepsViews) { [weak window] in
+            guard let window, !window.isVisible else { return }
+            window.contentView = nil
         }
     }
 }

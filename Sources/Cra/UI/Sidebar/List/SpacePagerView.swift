@@ -97,6 +97,7 @@ final class SpacePagerView: NSView {
     }
 
     private func observeSpaces() {
+        guard !ui.windowClosed else { return }
         withObservationTracking {
             _ = store.pagedSpaces(window: ui.windowID).map(\.id)
             _ = store.focusedSpaceID(window: ui.windowID)
@@ -107,6 +108,7 @@ final class SpacePagerView: NSView {
     }
 
     private func swipeChanged() {
+        guard !ui.windowClosed else { return }
         let swipe = ui.spaceSwipe
         if swipe == 0 {
             pendingVelocity = ui.spaceSettleVelocity
@@ -310,6 +312,7 @@ final class SpacePagerView: NSView {
 
     override func layout() {
         super.layout()
+        guard !ui.windowClosed else { return }
         let width = bounds.width, height = bounds.height
         let ids = store.pagedSpaces(window: ui.windowID).map(\.id)
         for (id, c) in columns where !ids.contains(id) {

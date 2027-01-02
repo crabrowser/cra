@@ -10,6 +10,10 @@ final class SidebarUIState {
     /// The browser window this sidebar belongs to (its space and open tab, see WindowSession).
     @ObservationIgnored var windowID = UUID()
 
+    /// The window closed for good. The store answers for a window that is gone with the one in use, so a closed window's
+    /// spaces and lists, still fading out, would build that window's columns and rows: they stay as they are instead.
+    @ObservationIgnored var windowClosed = false
+
     /// The tab whose tooltip carries "Double-click to rename" in this window (Arc's renameHintItemID, #944).
     @ObservationIgnored var renameHintItemID: UUID?
 
