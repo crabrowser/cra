@@ -1,0 +1,3 @@
+#3318  Packages/CraCore/Tests/CraCoreTests/SidebarListBuildTests.swift::aClosedWindowsListNeverBuilds  a20fe5fe503f
+#3318  Packages/CraCore/Tests/CraCoreTests/SidebarListBuildTests.swift::aColumnBeingRemovedNeverBuilds  7261000c6de4
+#3318  Tests/Scenarios/closed-window-freed.scenario  8474b524b836

@@ -1,0 +1,59 @@
+# promise: #3318
+# A closed browser window stayed in memory with its whole sidebar: three closures of the sidebar's width handle held the
+# window they were in. Each dead sidebar then followed the window in use, so it dropped and rebuilt every space's column as
+# an incognito window came and went, and opening one got slower with every window closed since launch.
+# Every kind of window is freed once closed, with what empties a leftover one off (closedWindows=keep).
+# Then Cra holds closed windows itself (closedWindows=hold), as a leak would: no list in one is built again, and once the
+# closing animation is over its views go.
+budget rss=1200 stalls50=60
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "showToolbar": false, "autoArchiveEnabled": false}
+seed sidebar.json {"version":1,"spaceOrder":["A0000000-0000-0000-0000-000000000001","A0000000-0000-0000-0000-000000000002","A0000000-0000-0000-0000-000000000003"],"spaces":[{"id":"A0000000-0000-0000-0000-000000000001","title":"S1","emoji":"🏠","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","solid":true},"createdAt":"2026-11-06T08:00:00Z","favoritesContainerID":"C0000000-0000-0000-0000-000000000011","pinnedContainerID":"C0000000-0000-0000-0000-000000000012","todayContainerID":"C0000000-0000-0000-0000-000000000013"},{"id":"A0000000-0000-0000-0000-000000000002","title":"S2","emoji":"🏠","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","solid":true},"createdAt":"2026-11-06T08:00:00Z","favoritesContainerID":"C0000000-0000-0000-0000-000000000021","pinnedContainerID":"C0000000-0000-0000-0000-000000000022","todayContainerID":"C0000000-0000-0000-0000-000000000023"},{"id":"A0000000-0000-0000-0000-000000000003","title":"S3","emoji":"🏠","theme":{"colors":["#8389FF","#8389FF"],"intensity":0.5,"noise":0,"appearance":"light","solid":true},"createdAt":"2026-11-06T08:00:00Z","favoritesContainerID":"C0000000-0000-0000-0000-000000000031","pinnedContainerID":"C0000000-0000-0000-0000-000000000032","todayContainerID":"C0000000-0000-0000-0000-000000000033"}],"items":[{"id":"C0000000-0000-0000-0000-000000000011","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000012","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000013","children":["B0000000-0000-0000-0000-000000000101","B0000000-0000-0000-0000-000000000102","B0000000-0000-0000-0000-000000000103","B0000000-0000-0000-0000-000000000104"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"B0000000-0000-0000-0000-000000000101","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-1-1","savedURL":"http://127.0.0.1/page.html?n=tab-1-1","savedTitle":"Tab 1-1"}}}},{"id":"B0000000-0000-0000-0000-000000000102","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-1-2","savedURL":"http://127.0.0.1/page.html?n=tab-1-2","savedTitle":"Tab 1-2"}}}},{"id":"B0000000-0000-0000-0000-000000000103","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-1-3","savedURL":"http://127.0.0.1/page.html?n=tab-1-3","savedTitle":"Tab 1-3"}}}},{"id":"B0000000-0000-0000-0000-000000000104","parentID":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-1-4","savedURL":"http://127.0.0.1/page.html?n=tab-1-4","savedTitle":"Tab 1-4"}}}},{"id":"C0000000-0000-0000-0000-000000000021","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000022","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"C0000000-0000-0000-0000-000000000023","children":["B0000000-0000-0000-0000-000000000201","B0000000-0000-0000-0000-000000000202","B0000000-0000-0000-0000-000000000203","B0000000-0000-0000-0000-000000000204"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000002"}}}}},{"id":"B0000000-0000-0000-0000-000000000201","parentID":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-2-1","savedURL":"http://127.0.0.1/page.html?n=tab-2-1","savedTitle":"Tab 2-1"}}}},{"id":"B0000000-0000-0000-0000-000000000202","parentID":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-2-2","savedURL":"http://127.0.0.1/page.html?n=tab-2-2","savedTitle":"Tab 2-2"}}}},{"id":"B0000000-0000-0000-0000-000000000203","parentID":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-2-3","savedURL":"http://127.0.0.1/page.html?n=tab-2-3","savedTitle":"Tab 2-3"}}}},{"id":"B0000000-0000-0000-0000-000000000204","parentID":"C0000000-0000-0000-0000-000000000023","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-2-4","savedURL":"http://127.0.0.1/page.html?n=tab-2-4","savedTitle":"Tab 2-4"}}}},{"id":"C0000000-0000-0000-0000-000000000031","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000003"}}}}},{"id":"C0000000-0000-0000-0000-000000000032","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000003"}}}}},{"id":"C0000000-0000-0000-0000-000000000033","children":["B0000000-0000-0000-0000-000000000301","B0000000-0000-0000-0000-000000000302","B0000000-0000-0000-0000-000000000303","B0000000-0000-0000-0000-000000000304"],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000003"}}}}},{"id":"B0000000-0000-0000-0000-000000000301","parentID":"C0000000-0000-0000-0000-000000000033","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-3-1","savedURL":"http://127.0.0.1/page.html?n=tab-3-1","savedTitle":"Tab 3-1"}}}},{"id":"B0000000-0000-0000-0000-000000000302","parentID":"C0000000-0000-0000-0000-000000000033","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-3-2","savedURL":"http://127.0.0.1/page.html?n=tab-3-2","savedTitle":"Tab 3-2"}}}},{"id":"B0000000-0000-0000-0000-000000000303","parentID":"C0000000-0000-0000-0000-000000000033","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-3-3","savedURL":"http://127.0.0.1/page.html?n=tab-3-3","savedTitle":"Tab 3-3"}}}},{"id":"B0000000-0000-0000-0000-000000000304","parentID":"C0000000-0000-0000-0000-000000000033","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"tab":{"_0":{"url":"http://127.0.0.1/page.html?n=tab-3-4","savedURL":"http://127.0.0.1/page.html?n=tab-3-4","savedTitle":"Tab 3-4"}}}}]}
+pace 0.5
+wait 2
+cra://debug?closedWindows=keep
+cra://debug?windowsHeld=start
+expect-log windows held start: 1 in memory, 1 open$
+cra://debug?incognitoWindow=${PAGE}?n=private
+wait 1.5
+cra://action/closeWindow
+wait 1
+until-log cra://debug?windowsHeld=incognito windows held incognito: 1 in memory, 1 open$
+cra://action/newBlankWindow
+wait 1.5
+cra://action/closeWindow
+wait 1
+until-log cra://debug?windowsHeld=blank windows held blank: 1 in memory, 1 open$
+cra://action/newWindow
+wait 1.5
+cra://action/closeWindow
+wait 1
+until-log cra://debug?windowsHeld=normal windows held normal: 1 in memory, 1 open$
+cra://action/newLittleWindow
+wait 1.5
+cra://action/closeLittleWindows
+wait 1
+until-log cra://debug?windowsHeld=little windows held little: 1 in memory, 1 open$
+
+cra://debug?closedWindows=hold
+cra://action/newWindow
+wait 1.5
+cra://action/closeWindow
+wait 1
+cra://action/newIncognitoWindow
+wait 1.5
+cra://action/closeWindow
+wait 1
+cra://action/nextSpace
+wait 0.5
+cra://debug?clickRow=B0000000-0000-0000-0000-000000000201
+wait 1
+cra://debug?closedWindows=idle
+expect-log closed windows idle: held=2 lists=4 builds=0$
+
+cra://debug?closedWindows=release
+cra://action/newWindow
+wait 1.5
+cra://action/closeWindow
+wait 1
+until-log cra://debug?closedWindows=emptied closed windows emptied: held=1 lists=0 builds=0$
+reject-log fault:

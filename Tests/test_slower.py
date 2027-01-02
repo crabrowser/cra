@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -205,6 +207,30 @@ class JudgeTests(unittest.TestCase):
     def test_every_row_of_the_baseline_has_its_part_of_the_bench(self):
         for row in json.loads((ROOT / "Tests/Speed/m2-max.json").read_text())["rows"]:
             self.assertTrue(slower.mode_of(row) or row == "app size (MB)", row)
+
+
+class SoakTests(unittest.TestCase):
+    """scripts/perf/soak.py fails when rounds that close their windows leave some in memory."""
+
+    def soak(self, windows):
+        with tempfile.TemporaryDirectory() as folder:
+            reading = {"fpMB": 100, "procs": 8, "wroteMB": 1}
+            rows = [{"round": n, "at": "round", "all": reading, "self": {**reading, **({} if w is None else {"windows": w})}}
+                    for n, w in zip((4, 8, 12), windows)]
+            Path(folder, "soak.jsonl").write_text("\n".join(map(json.dumps, rows)))
+            done = subprocess.run([sys.executable, ROOT / "scripts/perf/soak.py", folder], capture_output=True, text=True)
+            return done.returncode, done.stdout
+
+    def test_windows_left_behind_fail(self):
+        code, out = self.soak([5, 9, 13])
+        self.assertEqual(code, 1)
+        self.assertIn("closed windows stay in memory: 5 at the first reading, 13 at the last", out)
+
+    def test_as_many_as_before_pass(self):
+        self.assertEqual(self.soak([1, 1, 1])[0], 0)
+
+    def test_older_readings_without_the_count_pass(self):
+        self.assertEqual(self.soak([None, None, None])[0], 0)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""soak.py <soak.sh output>...: how much Cra grew per round of use, after the caches warmed up, and what it costs idle."""
+"""soak.py <soak.sh output>...: how much Cra grew per round of use, after the caches warmed up, and what it costs idle.
+Every round closes the windows it opened: it exits 1 when more of them are left at the last reading than at the first."""
 import json
 import sys
 
@@ -15,14 +16,19 @@ def slope(points):
 
 
 def main(folders):
+    left = False
     for folder in folders:
         rows = [json.loads(line) for line in open(f"{folder}/soak.jsonl")]
         rounds = [r for r in rows if r["at"] == "round"]
         warm = [r for r in rounds if r["round"] >= 10] or rounds
         print(folder)
-        print("  round  main MB  all MB  processes")
+        print("  round  main MB  all MB  processes  windows")
         for r in rounds:
-            print(f"  {r['round']:5}  {r['self']['fpMB']:7.0f}  {r['all']['fpMB']:6.0f}  {r['all']['procs']:9}")
+            print(f"  {r['round']:5}  {r['self']['fpMB']:7.0f}  {r['all']['fpMB']:6.0f}  {r['all']['procs']:9}  {r['self'].get('windows', '?'):>7}")
+        counts = [r["self"]["windows"] for r in rounds if "windows" in r["self"]]
+        if len(counts) > 1 and counts[-1] > counts[0]:
+            left = True
+            print(f"  closed windows stay in memory: {counts[0]} at the first reading, {counts[-1]} at the last")
         for key, name in (("self", "main process"), ("all", "all processes")):
             s = slope([(r["round"], r[key]["fpMB"]) for r in warm])
             if s is not None:
@@ -38,7 +44,8 @@ def main(folders):
                 cpu = (b[key]["cpuNs"] - a[key]["cpuNs"]) / 1e9 / seconds * 100
                 wakeups = (b[key]["wakeups"] - a[key]["wakeups"]) / seconds
                 print(f"  idle, {name}: {cpu:.2f} % CPU, {wakeups:.1f} wakeups/s")
+    return 1 if left else 0
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    sys.exit(main(sys.argv[1:]))
