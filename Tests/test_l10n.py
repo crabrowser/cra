@@ -334,7 +334,8 @@ class LeftInEnglish(unittest.TestCase):
         core, app = ROOT / "Packages/CraCore/Sources/CraCore", ROOT / "Sources/Cra/UI"
         keys = _repo_keys()
         wanted = ("%@ from %@", "Return to Agent", "Return (Not Waiting)", "Return this tab to the waiting agent now.",
-                  "Move to Folder", "Move to Group", "New Folder", "New Group", "Split View", "Easel")
+                  "Move to Folder", "Move to", "Space", "Folder", "Group", "Container",
+                  "New Folder", "New Group", "Split View", "Easel")
         self.assertEqual([k for k in wanted if k not in keys], [])
         # A name in a sentence of its own fits no language that declines it: "Move to %@" with "Folder" in it.
         self.assertFalse("Move to %@" in keys)
