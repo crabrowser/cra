@@ -1,5 +1,6 @@
 import CraEngine
 import Foundation
+import Observation
 import SQLite3
 
 enum PageWatchCommand {
@@ -19,6 +20,7 @@ enum CommandBarIndexTests {
         defer { try? FileManager.default.removeItem(at: data) }
         setenv("CRA_DATA_DIR", data.path, 1)
 
+        currentSpaceSkipsOtherTabs()
         indexReusedAcrossOpensAndSliceInvalidation()
         typedAddressThatWasNoPageIsNotListed()
         prepareIndexCoalescesAndEvictDropsCache()
@@ -84,6 +86,54 @@ enum CommandBarIndexTests {
         check(rows.contains("https://www.youtube.com/watch?v=c"), "the videos are (got \(rows))")
         store.recordVisit(url: hop, title: "Redirect Notice", profile: nil)
         check(listed("crabrowser").contains(hop), "the address is listed once it was a page")
+    }
+
+    /// Reading another space and discarding its tabs gives the same answers, but makes ⌘T
+    /// depend on the size of the whole sidebar. Check the reads as well as the rows.
+    @MainActor
+    private static func currentSpaceSkipsOtherTabs() {
+        let store = AppComposition(clock: ManualScheduler()).store
+        let bindings = KeyBindingRegistry()
+        let engine = SuggestionEngine(store: store, bindings: bindings)
+        store.settings.commandBarCurrentSpaceOnly = true
+        store.setFavoritesShared(true)
+        let other = store.focusedSpaceID
+        let away = store.createTab(url: "https://away.example/", title: "Zephyr Away", in: other, select: false).id
+        let here = store.createSpace(title: "Home", emoji: "🌙")
+        let folder = store.createFolder(named: "Work", in: here.pinnedContainerID)
+        let pin = store.createTab(url: "https://pin.example/", title: "Zephyr Pin", in: here.id, select: false, parent: folder.id).id
+        let shared = store.createTab(url: "https://shared.example/", title: "Zephyr Shared", in: here.id, select: false,
+                                     parent: here.favoritesContainerID).id
+
+        func rows(_ query: String) -> [UUID] {
+            engine.suggestions(for: query, mode: .newTab, currentTabID: nil).items.compactMap(\.tabID)
+        }
+        final class Flag: @unchecked Sendable { var changed = false }
+        for query in ["", "zephyr"] {
+            engine.beginSession(prepareAsync: false)
+            let flag = Flag()
+            let ids = withObservationTracking { rows(query) } onChange: { flag.changed = true }
+            store.items.notify(away)
+            check(!flag.changed, "the current-space bar must not read another space's tab for '\(query)'")
+            store.items.notify(pin)
+            check(flag.changed && ids.contains(pin) && ids.contains(shared) && !ids.contains(away),
+                  "recent and indexed rows include a nested pin and shared favorite here")
+            engine.endSession()
+        }
+        store.focusSpace(other)
+        let switched = rows("")
+        check(switched.contains(away) && switched.contains(shared) && !switched.contains(pin), "the bar follows the focused space")
+        store.setLocked(true, forSpace: other)
+        check(rows("") == [shared] && rows("zephyr") == [shared],
+              "a favorite shared with an open space stays available, without the locked space's own tab")
+        store.setLocked(false, forSpace: other)
+
+        store.settings.commandBarCurrentSpaceOnly = false
+        check(store.profileTabs(window: nil).allSatisfy { $0.tab != nil },
+              "the index gets tabs only, even when a pin lives inside a folder")
+        let all = rows("zephyr")
+        check(all.contains(pin) && all.contains(away) && all.filter { $0 == shared }.count == 1,
+              "all spaces still includes both tabs and the shared favorite once")
     }
 
     @MainActor

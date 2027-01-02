@@ -579,7 +579,7 @@ final class SuggestionEngine {
         let stamps = currentStamps(profile: profile)
         var work = PendingSliceWork()
         if tabSlice?.stamp != stamps.tab {
-            let tabs = commandBarTabs().filter { $0.tab != nil }
+            let tabs = commandBarTabs()
             work.tab = (stamps.tab, tabs, tabs.map { ($0.displayTitle, $0.tab!.url) })
         }
         if archiveSlice?.stamp != stamps.archive {
@@ -1284,8 +1284,10 @@ final class SuggestionEngine {
     /// "Search only the current space’s tabs" (#307). A tab open in another space
     /// then doesn't hide its history row either.
     private func commandBarTabs() -> [SidebarItem] {
-        TabSearchScope.commandBarTabs(store.profileTabs(window: nil), space: { self.store.spaceID(ofItem: $0.id) },
-                                      windowSpace: store.focusedSpaceID, currentSpaceOnly: store.settings.commandBarCurrentSpaceOnly)
+        let currentOnly = store.settings.commandBarCurrentSpaceOnly
+        let tabs = store.profileTabs(window: nil, currentSpaceOnly: currentOnly)
+        return TabSearchScope.commandBarTabs(tabs, space: { self.store.spaceID(ofItem: $0.id) },
+                                             windowSpace: store.focusedSpaceID, currentSpaceOnly: currentOnly)
     }
 
     private func recentSuggestions(excluding current: UUID?, exclusions: CommandBarExclusions) -> [Suggestion] {

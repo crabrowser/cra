@@ -1120,8 +1120,9 @@ extension SidebarStore {
     }
 
     /// The tabs a window may show and the command bar may offer there: an incognito or Blank
-    /// Window's own tabs, or every tab of the spaces.
-    func profileTabs(window id: UUID?) -> [SidebarItem] {
+    /// Window's own tabs, or every tab of the spaces. For a scoped ⌘T, skip the other
+    /// spaces before walking their folders and reading their tabs.
+    func profileTabs(window id: UUID?, currentSpaceOnly: Bool = false) -> [SidebarItem] {
         let sid = focusedSpaceID(window: id)
         if isStandalone(space: sid), let s = spaces[sid] {
             return tabs(under: s.favoritesContainerID) + tabs(under: s.pinnedContainerID) + tabs(under: s.todayContainerID)
@@ -1137,7 +1138,10 @@ extension SidebarStore {
                 if c.isTab { out.append(c) } else { walk(c.id, depth: depth + 1) }
             }
         }
-        for (sid, s) in spaces where !isStandalone(space: sid) && !isLocked(space: sid) {
+        // A locked space can still share favorites with an open one. Only that open space lists them.
+        let onlyHere = currentSpaceOnly && !isLocked(space: sid)
+        for (spaceID, s) in spaces where !onlyHere || spaceID == sid {
+            guard !isStandalone(space: spaceID), !isLocked(space: spaceID) else { continue }
             for c in [s.favoritesContainerID, s.pinnedContainerID, s.todayContainerID] where walked.insert(c).inserted {
                 walk(c, depth: 0)
             }
