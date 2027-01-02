@@ -1,7 +1,7 @@
 # promise: #3240
 # The dark command bar has Arc's two lines round it, near black at the edge and light inside, so its outline shows over a
-# page as dark as the bar (GitHub #3240, ikoshura), and so does the compact panel from the sidebar's address. The light
-# bar has Arc's one grey line. Cra had one faint line on both. The tones are CommandBarTonesTests'.
+# page as dark as the bar (GitHub #3240, ikoshura). The light bar has Arc's one grey line. The panel at the
+# sidebar's address has the same lines (ikoshura, #3314). Cra had one faint line on all of them. The tones are CommandBarTonesTests'.
 budget rss=900 stalls50=20
 seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true}
 cra://open?url=${PAGE}?n=rim

@@ -99,34 +99,6 @@ enum LayerCorners {
         CATransaction.commit()
     }
 
-    /// A clockwise rounded rect in y-down coordinates with each horizontal side its own circular radius, as cubic
-    /// Beziers so `ContinuousRim` can walk its outline and offset it by a constant distance.
-    static func circularPath(_ r: CGRect, top: CGFloat, bottom: CGFloat) -> CGPath {
-        let k: CGFloat = 0.5522847498
-        let t = min(max(0, top), r.width / 2, r.height / 2)
-        let b = min(max(0, bottom), r.width / 2, r.height / 2)
-        let p = CGMutablePath()
-        p.move(to: CGPoint(x: r.minX + t, y: r.minY))
-        p.addLine(to: CGPoint(x: r.maxX - t, y: r.minY))
-        p.addCurve(to: CGPoint(x: r.maxX, y: r.minY + t),
-                   control1: CGPoint(x: r.maxX - t + k * t, y: r.minY),
-                   control2: CGPoint(x: r.maxX, y: r.minY + t - k * t))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - b))
-        p.addCurve(to: CGPoint(x: r.maxX - b, y: r.maxY),
-                   control1: CGPoint(x: r.maxX, y: r.maxY - b + k * b),
-                   control2: CGPoint(x: r.maxX - b + k * b, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.minX + b, y: r.maxY))
-        p.addCurve(to: CGPoint(x: r.minX, y: r.maxY - b),
-                   control1: CGPoint(x: r.minX + b - k * b, y: r.maxY),
-                   control2: CGPoint(x: r.minX, y: r.maxY - b + k * b))
-        p.addLine(to: CGPoint(x: r.minX, y: r.minY + t))
-        p.addCurve(to: CGPoint(x: r.minX + t, y: r.minY),
-                   control1: CGPoint(x: r.minX, y: r.minY + t - k * t),
-                   control2: CGPoint(x: r.minX + t - k * t, y: r.minY))
-        p.closeSubpath()
-        return p
-    }
-
     /// A rounded rect with each corner its own radius (circular arcs, for a shadow and its cut-out), corners as seen on
     /// screen; `flipped` when y grows down.
     static func path(_ r: CGRect, radii: WindowCorners, flipped: Bool) -> CGPath {

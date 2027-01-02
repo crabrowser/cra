@@ -71,4 +71,25 @@ struct ContinuousRimTests {
         #expect(try #require(CommandBarTones.rim(dark: true, centred: true, glass: false)).innerBulge == 0.2)
         #expect(try #require(CommandBarTones.rim(dark: false, centred: true, glass: false)).innerBulge == 0)
     }
+
+    /// Both lines come from the bar's one outline, so nothing shows between them all the way round a corner (ikoshura, #3314):
+    /// the layer's own border and the line inside it followed slightly different curves.
+    @Test(.bug("https://github.com/crabrowser/cra/issues/3240"))
+    func bothLinesFollowTheBarsOutlineWithNothingBetweenThem() throws {
+        let rim = try #require(CommandBarTones.rim(dark: true, centred: true, glass: false))
+        let lines = rim.lines(along: Self.eased), inner = try #require(lines.inner)
+        for degrees in stride(from: 0.0, through: 90, by: 3) {
+            let towards = CGVector(dx: -cos(degrees * .pi / 180), dy: -sin(degrees * .pi / 180))
+            // From outside the bottom right corner, towards a point well inside the bar.
+            let from = CGPoint(x: 170 - towards.dx * 45, y: 70 - towards.dy * 45)
+            let outer = ContinuousRim.measured(lines.outer, in: Self.eased, from: from, towards: towards)
+            let light = ContinuousRim.measured(inner, in: Self.eased, from: from, towards: towards)
+            #expect(outer.start < 0.02 && outer.width >= 0.48, "the black line starts at the edge, \(degrees) degrees")
+            #expect(light.start < outer.start + outer.width, "the light one starts under it, \(degrees) degrees")
+        }
+        expect(lines.outer, at: Self.sides + Self.corners, start: 0, width: 0.5)
+        #expect(!lines.outer.contains(CGPoint(x: 100, y: -0.6), using: .evenOdd) && lines.outer.contains(CGPoint(x: 100, y: -0.4), using: .evenOdd),
+                "it runs on outside, where the bar's clip cuts it")
+        #expect(try #require(CommandBarTones.rim(dark: false, centred: true, glass: false)).lines(along: Self.eased).inner == nil)
+    }
 }

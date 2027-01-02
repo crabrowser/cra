@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// The space's colours in Arc's command bar (`CommandBar.SuggestionsView` takes its row theme from the
@@ -37,16 +38,25 @@ public struct CommandBarTones: Equatable, Sendable {
         /// What the inner line gains where a corner is at 45 degrees (ikoshura, #3293). Arc's keeps its weight there; drawn
         /// one point wide all the way it looks thinner. 0.2 came within 4 levels of Arc's across the line, without it 15.
         public let innerBulge: Double
-        /// How far the inner line runs on under the outer one. The layer's border eases into a corner on a slightly different
-        /// curve, and lines that only touch left a sliver of the bar between them there, 24 px from the corner at 2x
-        /// (ikoshura, #3293). With 0.1 the grey is within 2 levels of Arc's along that stretch; more wears the black line thin.
+        /// How far the inner line runs on under the outer one. Both follow one outline (#3314), but each is smoothed on its own,
+        /// so where the curve crosses a pixel lines that only touch let the bar through between them (ikoshura, #3293). With
+        /// 0.1 the grey is within 2 levels of Arc's along that stretch; more wears the black line thin.
         public let innerOverlap: Double
         /// How far inside the bar's edge the middle of the inner line runs.
         public var innerInset: Double { outerWidth + innerWidth / 2 }
+
+        /// Both lines along the bar's own `outline`, to fill by the even-odd rule (ikoshura, #3314): from one curve they can't
+        /// come apart where a side turns into a corner. The outer one starts as far outside the outline as it is wide, where the
+        /// bar's own clip cuts it, so no page shows through at the edge.
+        public func lines(along outline: CGPath) -> (outer: CGPath, inner: CGPath?) {
+            (ContinuousRim.band(along: outline, inset: -outerWidth, width: 2 * outerWidth),
+             inner.map { _ in ContinuousRim.band(along: outline, inset: outerWidth - innerOverlap, width: innerWidth + innerOverlap, bulge: innerBulge) })
+        }
     }
 
-    /// The rim of the bar in the middle of the window, nil where it keeps its faint hairline: the panel at the sidebar's
-    /// address and a card's bar weren't measured, and Liquid Glass draws an edge of its own.
+    /// The rim of the bar in the middle of the window and of the panel at the sidebar's address, whose lines are the same in
+    /// Arc (ikoshura's close-up, #3314). nil where the bar keeps its faint hairline: a card's and the developer bar weren't
+    /// measured, and Liquid Glass draws an edge of its own.
     public static func rim(dark: Bool, centred: Bool, glass: Bool) -> Rim? {
         guard centred, !glass else { return nil }
         guard dark else { return Rim(outer: ArcThemeData.Color(.black, 0.42), outerWidth: 0.5, inner: nil, innerWidth: 0, innerBulge: 0, innerOverlap: 0) }
