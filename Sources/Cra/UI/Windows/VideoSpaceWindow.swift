@@ -28,6 +28,53 @@ final class VideoSpaceWindow: NSObject, NSWindowDelegate {
     /// The browser window's space's colours, for the toast.
     private let theme: SpaceTheme
 
+    /// The video covers the screen at once, without a Space or macOS's animation (Settings ▸ "Full-screen videos without
+    /// the animation", FullscreenVideoSpaces.Mode.instant); off, it goes full screen on its own Space.
+    private(set) var instant = false
+    /// Over the whole of its screen, the menu bar's strip included, and above the menu bar and the Dock.
+    var coversScreen: Bool { window.level == InstantVideoWindow.covering && window.frame == window.screen?.frame }
+    private var observers: [NSObjectProtocol] = []
+
+    /// A borderless window over the whole of `screen`, above its menu bar and Dock.
+    init(tabID: UUID, title: String, covering screen: NSScreen, theme: SpaceTheme, onLeft: @escaping (UUID) -> Void) {
+        self.tabID = tabID
+        self.onLeft = onLeft
+        self.theme = theme
+        let covering = InstantVideoWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window = covering
+        instant = true
+        super.init()
+        covering.onToggleFullScreen = { [weak self] in self?.left() }
+        window.isReleasedWhenClosed = false
+        window.tabbingMode = .disallowed
+        window.animationBehavior = .none
+        window.hasShadow = false
+        window.isMovable = false
+        window.backgroundColor = .black
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.title = title.isEmpty ? L10n.tr("Video") : title
+        window.contentView = content
+        // Managed: above the normal level, macOS would otherwise show it on every desktop's way in and out.
+        window.collectionBehavior = [.managed, .fullScreenNone]
+        window.identifier = Self.identifier
+        window.delegate = self
+        cover(screen)
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let screen = self.window.screen ?? NSScreen.main else { return }
+                self.cover(screen)
+            }
+        })
+    }
+
+    /// The window takes the screen, and the page what is below a camera housing, as in macOS's own full screen.
+    private func cover(_ screen: NSScreen) {
+        content.topInset = screen.safeAreaInsets.top
+        window.setFrame(screen.frame, display: true)
+        content.needsLayout = true
+    }
+
     /// `from`: the card the page leaves, on screen, where the window opens before it grows to full screen.
     init(tabID: UUID, title: String, from: NSRect, theme: SpaceTheme, onLeft: @escaping (UUID) -> Void) {
         self.tabID = tabID
@@ -61,6 +108,16 @@ final class VideoSpaceWindow: NSObject, NSWindowDelegate {
                                                   inOwnSpace: true)
         content.needsLayout = true
         content.layoutSubtreeIfNeeded()
+        if instant {
+            window.level = InstantVideoWindow.covering
+            window.makeKeyAndOrderFront(nil)
+            focusPage()
+            CraLog.note("video space: covers the screen")
+            if let text = ExclusiveAccessNotice.pageFullscreenToast(.enter)?.text {
+                toast.show(text, page: content.bounds, in: window, theme: theme)
+            }
+            return
+        }
         window.makeKeyAndOrderFront(nil)
         focusPage()
         window.collectionBehavior.insert(.fullScreenPrimary)
@@ -99,6 +156,17 @@ final class VideoSpaceWindow: NSObject, NSWindowDelegate {
     }
 
     // MARK: NSWindowDelegate
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        if instant { window.level = InstantVideoWindow.covering }
+    }
+
+    /// The user went to another window. On another screen, the video goes on covering its own; on the video's screen
+    /// (⌘Tab), that window has to be able to come in front of it.
+    func windowDidResignKey(_ notification: Notification) {
+        guard instant, !closing else { return }
+        if FullscreenVideoSpaces.coveringVideoYields(screen: window.frame, pointer: NSEvent.mouseLocation) { window.level = .normal }
+    }
 
     func windowWillEnterFullScreen(_ notification: Notification) { entering = true }
 
@@ -149,13 +217,31 @@ final class VideoSpaceWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         toast.dismiss()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
         left()
         leaving = nil
     }
 }
 
+/// A borderless window that takes the keyboard, and the whole screen, menu bar's strip included.
+private final class InstantVideoWindow: NSWindow {
+    /// Over the menu bar and the Dock, under menus.
+    static let covering = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)
+    var onToggleFullScreen: (() -> Void)?
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+    /// ⌃⌘F: the way out of the video's full screen.
+    override func toggleFullScreen(_ sender: Any?) { onToggleFullScreen?() }
+}
+
 /// The Space's window's content: black, the page filling it.
 private final class VideoSpaceContent: NSView {
+    /// Left black above the page: the camera housing's height.
+    var topInset: CGFloat = 0
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -166,6 +252,7 @@ private final class VideoSpaceContent: NSView {
 
     override func layout() {
         super.layout()
-        for v in subviews where v.frame != bounds { v.frame = bounds }
+        let page = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - topInset)
+        for v in subviews where v.frame != page { v.frame = page }
     }
 }

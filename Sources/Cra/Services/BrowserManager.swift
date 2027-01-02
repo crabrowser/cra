@@ -267,8 +267,9 @@ protocol BrowserManagerDelegate: AnyObject {
     func browserManager(download: CraDownloadInfo)
     func browserManager(fullscreen: Bool, tabID: UUID)
     /// Settings ▸ Advanced ▸ "Full-screen videos in their own Space" (FullscreenVideoSpaces): the tab's page went into its
-    /// own full screen, and its view goes into a window of its own on its own Space.
-    func browserManager(videoSpaceOpens tabID: UUID, page: NSView)
+    /// own full screen, and its view goes into a window of its own on its own Space. `covering`: over the whole screen
+    /// at once instead, with no Space of its own (FullscreenVideoSpaces.Mode.instant).
+    func browserManager(videoSpaceOpens tabID: UUID, page: NSView, covering: Bool)
     /// The page left its full screen (Esc, the player's button, its tab closing or moving to another window): its Space's
     /// window closes. `pageStays`: the page is still this window's, and comes back into its tab (bringPageHome).
     func browserManager(videoSpaceCloses tabID: UUID, pageStays: Bool)
@@ -3742,10 +3743,13 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
         // Only a page whose view Cra holds can move: Chrome-style pages live in Chrome's windows, and a WebKit
         // page's full screen is WebKit's own window.
         let movable = browser.hostWindow == nil && !(browser is WebKitBrowser) && !(browser is NativePage)
-        switch videoSpaces.page(id, fullscreen: true, setting: store.settings.fullscreenVideosOwnSpace, movable: movable, closing: windowCloses()) {
+        // In a window the user already made full screen, the page fills it at once as it is.
+        let mode = FullscreenVideoSpaces.mode(ownSpace: store.settings.fullscreenVideosOwnSpace, instant: store.settings.fullscreenVideosInstant,
+                                              windowFullscreen: container.window?.styleMask.contains(.fullScreen) == true)
+        switch videoSpaces.page(id, fullscreen: true, setting: mode != .browserWindow, movable: movable, closing: windowCloses()) {
         case .open:
-            log(id, "page full screen in its own Space")
-            delegate?.browserManager(videoSpaceOpens: id, page: browser.containerView)
+            log(id, mode == .instant ? "page full screen over the whole screen" : "page full screen in its own Space")
+            delegate?.browserManager(videoSpaceOpens: id, page: browser.containerView, covering: mode == .instant)
         case .stay: break
         case .window, .close: delegate?.browserManager(fullscreen: true, tabID: id)
         }

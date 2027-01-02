@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Settings ▸ Advanced ▸ "Full-screen videos in their own Space" (Discord #ideas, 9 Dec 2026, not in Arc; off by
@@ -8,6 +9,28 @@ import Foundation
 /// that Space's full screen or closing the tab brings the page back into its tab. Off, the browser window goes full
 /// screen with the page, as in Arc and Chrome (PageFullscreenWindow).
 public struct FullscreenVideoSpaces: Equatable, Sendable {
+    /// What a page's own full screen does, by the two switches in Settings ▸ Tabs & Links ▸ Behavior ▸ Videos.
+    public enum Mode: Equatable, Sendable {
+        /// The browser window goes full screen with the page, as in Arc.
+        case browserWindow
+        /// The page alone, full screen on a Space of its own.
+        case ownSpace
+        /// The page alone, covering its window's screen at once: no Space of its own, and none of macOS's animation.
+        case instant
+    }
+
+    /// `windowFullscreen`: the user made the browser window full screen first. The page fills it at once as it is, so
+    /// `instant` has nothing to add there. Each switch turns the other off (AppSettings); settings that hold both
+    /// all the same (synced from two Macs) keep the older one's way.
+    public static func mode(ownSpace: Bool, instant: Bool, windowFullscreen: Bool) -> Mode {
+        if ownSpace { return .ownSpace }
+        return instant && !windowFullscreen ? .instant : .browserWindow
+    }
+
+    /// Whether a covering video gives up its place above the other windows as the user goes to another one. On the
+    /// video's screen (⌘Tab) that window has to come in front of it; on another screen the video goes on covering its own.
+    public static func coveringVideoYields(screen: CGRect, pointer: CGPoint) -> Bool { screen.contains(pointer) }
+
     public enum Step: Equatable, Sendable {
         /// Not this setting's: the browser window takes the page full screen, or brings it back (PageFullscreenWindow).
         case window

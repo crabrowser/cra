@@ -8,13 +8,17 @@ import SwiftUI
 /// with a card that says where the video is and goes to it.
 /// Split from MainWindowController.swift so that an edit compiles this part, not all of it (docs/development.md).
 extension MainWindowController {
-    func browserManager(videoSpaceOpens tabID: UUID, page: NSView) {
+    func browserManager(videoSpaceOpens tabID: UUID, page: NSView, covering: Bool) {
         let card = shell.card(for: tabID)
         let from = card.flatMap { c in c.window.map { $0.convertToScreen(c.convert(c.bounds, to: nil)) } }
             ?? window?.frame ?? NSScreen.main?.frame ?? .zero
         let title = browsers.runtime(for: tabID)?.browser.currentTitle ?? store.item(tabID)?.displayTitle ?? ""
-        let space = VideoSpaceWindow(tabID: tabID, title: title, from: from, theme: focusedSpace.theme) { [weak self] id in
-            self?.videoSpaceLeft(id)
+        let left: (UUID) -> Void = { [weak self] id in self?.videoSpaceLeft(id) }
+        let space: VideoSpaceWindow
+        if covering, let screen = window?.screen ?? NSScreen.main {
+            space = VideoSpaceWindow(tabID: tabID, title: title, covering: screen, theme: focusedSpace.theme, onLeft: left)
+        } else {
+            space = VideoSpaceWindow(tabID: tabID, title: title, from: from, theme: focusedSpace.theme, onLeft: left)
         }
         videoSpaceWindows[tabID] = space
         space.open(page: page)
@@ -98,6 +102,7 @@ extension MainWindowController {
             if away, c.videoAway == nil {
                 let id = c.tabID
                 c.videoAway = NSHostingView(rootView: VideoSpaceStandIn(
+                    ownSpace: videoSpaceWindows[id]?.instant != true,
                     goToVideo: { [weak self] in self?.showVideoSpace(id) },
                     exit: { [weak self] in self?.browsers.runtime(for: id)?.browser.exitFullscreen() }))
                 c.elsewhereSnapshot = app.runtime(for: id)?.snapshot
@@ -111,7 +116,7 @@ extension MainWindowController {
     /// `cra://debug?videoSpace=<label>`: the window's video Spaces, for the scenario.
     func videoSpaceReadout() -> String {
         let spaces = videoSpaceWindows.values.map { s in
-            "\(s.tabID.uuidString.prefix(8)) fullscreen=\(s.window.styleMask.contains(.fullScreen) ? 1 : 0) key=\(s.window.isKeyWindow ? 1 : 0) page=\(s.holdsPage ? 1 : 0) barFill=\(Self.fullScreenTitleBarFill(s.window).replacingOccurrences(of: " ", with: "_"))"
+            "\(s.tabID.uuidString.prefix(8)) fullscreen=\(s.window.styleMask.contains(.fullScreen) ? 1 : 0) key=\(s.window.isKeyWindow ? 1 : 0) page=\(s.holdsPage ? 1 : 0) barFill=\(Self.fullScreenTitleBarFill(s.window).replacingOccurrences(of: " ", with: "_"))\(s.instant ? " covers=\(s.coversScreen ? 1 : 0)" : "")"
         }
         let standIns = shell.paneCards.filter { $0.videoAway != nil }.count
         return "spaces=\(videoSpaceWindows.count) standIns=\(standIns) window fullscreen=\(window?.styleMask.contains(.fullScreen) == true ? 1 : 0)"
@@ -122,12 +127,16 @@ extension MainWindowController {
 /// Over the blurred snapshot of a tab whose page is full screen in its own Space: where it is, and the ways to it and
 /// back (PageStandInCard).
 private struct VideoSpaceStandIn: View {
+    /// Off: it covers a screen without a Space of its own (FullscreenVideoSpaces.Mode.instant).
+    let ownSpace: Bool
     let goToVideo: () -> Void
     let exit: () -> Void
 
     var body: some View {
         PageStandInCard(symbol: "play.rectangle.fill", title: L10n.tr("Playing in full screen"),
-                        message: L10n.tr("This video has its own Space. Swipe left or right with three fingers, or press ⌃← or ⌃→, to go between them.")) {
+                        message: ownSpace
+                            ? L10n.tr("This video has its own Space. Swipe left or right with three fingers, or press ⌃← or ⌃→, to go between them.")
+                            : L10n.tr("This video covers the whole screen. Go to it, or exit full screen to bring it back into this tab.")) {
             DialogButton(title: L10n.tr("Exit Full Screen"), key: "", enabled: true, style: .secondary, action: exit)
             DialogButton(title: L10n.tr("Go to Video"), key: "", enabled: true, style: .accent, action: goToVideo)
         }

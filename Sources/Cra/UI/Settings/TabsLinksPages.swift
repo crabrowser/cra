@@ -187,7 +187,14 @@ struct BehaviorPage: View {
                 // Discord #ideas (9 Dec 2026), not in Arc: Arc takes the whole window full screen with the video.
                 SettingsSwitchRow("Full-screen videos in their own Space",
                                   detail: "A full-screen video gets its own Space; the window stays put.",
-                                  isOn: $store.settings.fullscreenVideosOwnSpace) { SettingsArt.fullscreenVideosOwnSpace }
+                                  isOn: Binding(get: { store.settings.fullscreenVideosOwnSpace },
+                                                set: { store.settings.setFullscreenVideosOwnSpace($0) })) { SettingsArt.fullscreenVideosOwnSpace }
+                SettingsCardDivider()
+                // Not in Arc. Turning it on turns the one above off, and the other way round.
+                SettingsSwitchRow("Full-screen videos without the animation",
+                                  detail: "A full-screen video covers the screen at once, with no Space of its own.",
+                                  isOn: Binding(get: { store.settings.fullscreenVideosInstant },
+                                                set: { store.settings.setFullscreenVideosInstant($0) })) { SettingsArt.fullscreenVideosInstant }
                 SettingsCardDivider()
                 // GitHub #2680, not in Arc: its window springs back into a corner.
                 SettingsSwitchRow("Tuck Picture in Picture away at the screen’s edge",
