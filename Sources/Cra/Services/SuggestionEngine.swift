@@ -81,7 +81,7 @@ final class SuggestionEngine {
     unowned let bindings: KeyBindingRegistry
     private let remote = SearchSuggestions()
     /// The profile's whole Chromium history, beyond history.json's newest 5,000 pages (#730).
-    private let chromium = ChromiumHistory()
+    private let chromium: ChromiumHistory
     /// Arc's command bar always shows five rows; search suggestions make up what the
     /// tabs, history and commands don't fill, so the bar keeps its height while you type.
     /// More rows than that scroll behind them (CraCore CommandBarRowWindow, #805).
@@ -99,6 +99,7 @@ final class SuggestionEngine {
     init(store: SidebarStore, bindings: KeyBindingRegistry) {
         self.store = store
         self.bindings = bindings
+        chromium = ChromiumHistory(clock: store.clock)
     }
 
     // MARK: Entry

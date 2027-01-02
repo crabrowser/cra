@@ -20,8 +20,13 @@ public enum CraEngineRuntime {
     }
     public static func deleteHistoryURL(_: String, profilePath _: String?) -> Bool { true }
     public static func setExtensionEnabled(_: String, enabled _: Bool, profilePath _: String?) -> Bool { true }
-    public static func searchHistory(_: String, profilePath _: String?, maxCount _: Int, completion: @escaping ([[String: Any]]) -> Void) {
-        completion(stubHistoryRows)
+    /// The searches asked for and, while `holdsHistory`, their answers, which the test gives when it wants.
+    nonisolated(unsafe) public static var historyAsked: [String] = []
+    nonisolated(unsafe) public static var holdsHistory = false
+    nonisolated(unsafe) public static var heldHistory: [([[String: Any]]) -> Void] = []
+    public static func searchHistory(_ text: String, profilePath _: String?, maxCount _: Int, completion: @escaping ([[String: Any]]) -> Void) {
+        historyAsked.append(text)
+        if holdsHistory { heldHistory.append(completion) } else { completion(stubHistoryRows) }
     }
     public static func seedSiteSearches(_ steps: [[String: String]], profilePath _: String?, completion: @escaping (Bool) -> Void) {
         stubSeedSteps = steps

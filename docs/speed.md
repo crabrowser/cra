@@ -380,6 +380,28 @@ Trap, until 1 Jan 2027: a process that ended during `bench.sh`'s idle stretch to
 numbers from before then can be too low for idle CPU at one tab. Now a stretch is read every five seconds and compared
 process by process, without its highest slice (a one-off, like a component Chromium fetched).
 
+### Done 2 Jan 2027: typing in the command bar reads a long history fewer times (#3321)
+
+⌘T asks the profile's whole Chromium history about each letter (#730), and each answer reads every address in it: 0.7 s
+of a core at 144,000 pages. A longer word is now found among a shorter one's pages when those were all there are, one typed
+during a search waits for its answer, and after a search of 150 ms or more the next waits for a 250 ms pause in the
+typing (`ChromiumHistorySearch`, `ChromiumHistory`).
+
+Three words typed a letter at a time over a made-up history (a 109 MB `History`, 144,000 pages), the main process with its
+history thread, builds in turn, four runs of each:
+
+| | Before | After |
+|---|---|---|
+| A letter every 0.2 s, CPU | 7.4–7.7 s | 3.3–4.2 s |
+| A letter every 0.2 s, energy | 26–27 J | 9.0–12.3 J |
+| A letter every 0.35 s, words on many pages, energy | 35–36 J | 30–33 J |
+| A letter every 0.35 s, words on ~160 pages, energy | 35 J | 21 J |
+| Last letter to the whole history's answer, 0.2 s | 0.7–1.5 s | 0.9–1.0 s |
+| The same words over 5,000 pages, energy | 1.8–2.0 J | 0.9–1.0 J |
+
+Left: the search itself is the engine's (`SearchTask` in `engine/chromium/cra/history.mm`). One that SQLite narrows first would be
+faster for every letter.
+
 ### 3. Leave CEF (browser process, ~50 MB at 20 tabs; any Chromium version)
 
 Done: Cra runs on Chrome's own framework since 0.1.44, and CEF builds were removed on 17 Dec 2026 (#1793);
