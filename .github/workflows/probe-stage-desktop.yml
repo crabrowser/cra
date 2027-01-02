@@ -1,0 +1,25 @@
+name: Probe a desktop click with Stage Manager
+on:
+  push:
+    branches: [probe/stage-desktop]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir -p /tmp/probe; probe/run.sh 2>&1 | tee /tmp/probe/out.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe-stage-desktop-${{ matrix.os }}
+          path: |
+            /tmp/probe/*.txt
+            /tmp/probe/*.log
+            /tmp/probe/*.png
