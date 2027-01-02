@@ -9,7 +9,7 @@
   {"name": "value", "out": 110}
 ]},
 {"id": "SidebarAddressPanel.cornerRadius", "takes": [], "gives": "Double", "cases": [
-  {"name": "value", "out": 10}
+  {"name": "value", "out": 12}
 ]},
 {"id": "SidebarAddressPanel.fieldMax", "takes": [], "gives": "Double", "cases": [
   {"name": "value", "out": 610}

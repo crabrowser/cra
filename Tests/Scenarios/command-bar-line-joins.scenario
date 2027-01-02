@@ -1,7 +1,6 @@
 # promise: #3240
-# The dark bar's light line runs 0.1 pt on under the black one. The black one is the layer's own border, which eases into a
-# corner on a slightly different curve: lines that only touch left a sliver of the bar between them where the sides turn
-# into the corners (ikoshura, #3293). The light bar has one line.
+# The dark bar's light line runs 0.1 pt on under the black one. Both follow the bar's one outline (#3314); lines that
+# only touch left a sliver of the bar between them where the sides turn into the corners (ikoshura, #3293). The light bar has one line.
 budget rss=900 stalls50=20
 seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true}
 cra://open?url=${PAGE}?n=line-joins

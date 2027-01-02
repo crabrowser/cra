@@ -11,6 +11,12 @@ struct SidebarAddressPanelTests {
         #expect(abs(SidebarAddressPanel.width(textWidth: textWidth, available: 1700) - panel) < 0.01)
     }
 
+    /// Arc's panel has its command bar's 12 pt corner, measured on ikoshura's close-up (#3314). It was 10.
+    @Test(.bug("https://github.com/crabrowser/cra/issues/3240"))
+    func itsCornersAreTheCommandBars() {
+        #expect(SidebarAddressPanel.cornerRadius == 12)
+    }
+
     /// Arc's rows on its 50 pt pitch under a 45 pt input row: five rows make a 307.5 pt panel (Arc:
     /// 45 to 352.5 in the window); no rows leave the input row.
     @Test(.bug("https://github.com/crabrowser/cra/issues/663"))

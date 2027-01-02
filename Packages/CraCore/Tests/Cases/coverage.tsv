@@ -73,6 +73,7 @@ CommandBarRanking.swift	CommandBarRanking.leadingSpace(_:endsInSpace:in:spaceTit
 CommandBarRanking.swift	CommandBarRanking.mostRecent(_:count:date:)	generic (some)
 CommandBarRowWindow.swift	CommandBarRowWindow.noRecentRowsTitle	new: not looked at yet
 CommandBarTones.swift	CommandBarTones.Rim.innerInset	CommandBarTones.Rim has no public initializer
+CommandBarTones.swift	CommandBarTones.Rim.lines(along:)	CGPath has no written form here
 CommandBarType.swift	CommandBarType.Arrow.path(centre:)	CGPath has no written form here
 ContainerRest.swift	ContainerRest.due(loaded:now:)	ContainerRest shows none of what it holds
 ContinuousRim.swift	ContinuousRim.band(along:inset:width:bulge:)	CGPath has no written form here

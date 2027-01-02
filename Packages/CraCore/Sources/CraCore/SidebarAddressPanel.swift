@@ -23,7 +23,8 @@ public enum SidebarAddressPanel {
     /// From the input row to the first row, and from the last row to the panel's bottom.
     public static let rowsTop = 6.0
     public static let bottomPadding = 10.5
-    public static let cornerRadius = 10.0
+    /// The same eased corner as the bar in the middle of the window, measured on a close-up of Arc's (ikoshura, #3314).
+    public static let cornerRadius = 12.0
     /// The address and the rows' titles.
     public static let fontSize = 13.0
 

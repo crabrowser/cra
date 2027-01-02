@@ -218,7 +218,7 @@ struct CommandBarGlassTests {
 
     @Test(.bug("https://github.com/crabrowser/cra/issues/3240"), arguments: [true, false])
     func theOtherBarsKeepTheirHairline(dark: Bool) {
-        #expect(CommandBarTones.rim(dark: dark, centred: false, glass: false) == nil, "the address's panel, a card's bar")
+        #expect(CommandBarTones.rim(dark: dark, centred: false, glass: false) == nil, "a card's bar, the developer bar")
         #expect(CommandBarTones.rim(dark: dark, centred: true, glass: true) == nil, "glass has an edge of its own")
     }
 }
