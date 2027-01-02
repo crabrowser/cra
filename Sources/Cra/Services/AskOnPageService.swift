@@ -335,7 +335,7 @@ enum AskOnPageLocalModel {
     static var isAvailable: Bool {
         if TidyTabsService.fakeModel { return true }
         #if canImport(FoundationModels)
-        if MaxProvider.external { return MaxProvider.selected.executable != nil }
+        if #available(macOS 26.0, *), MaxProvider.external { return MaxProvider.selected.executable != nil }
         if #available(macOS 26.0, *), case .available = SystemLanguageModel.default.availability { return true }
         #endif
         return false

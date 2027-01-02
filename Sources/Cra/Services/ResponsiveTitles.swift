@@ -2,9 +2,15 @@ import AppKit
 import Foundation
 #if canImport(FoundationModels)
 import FoundationModels
+
+@available(macOS 26.0, *)
+@Generable
+struct ResponsiveTitleAnswer {
+    var title: String
+}
 #endif
 
-// Responsive tab titles, after the Dia demo. When a tab's title does not fit its sidebar row, the Mac's own model writes
+// Responsive tab titles, after the Dia demo. When a tab's title does not fit its sidebar row, the selected Max provider writes
 // a shorter title for about that width (ResponsiveTitleBoard decides what each row shows and when). Settings ▸ Max ▸
 // Responsive tab titles turns it on, off by default; while it is off, or the Mac has no model, a row never calls in here
 // (TabRowModel.responsiveTitle) and shows the cut title, as before. Answers stay in memory only, for this launch, at
@@ -172,7 +178,10 @@ final class ResponsiveTitles {
 
     static var modelAvailable: Bool {
         #if canImport(FoundationModels)
-        if #available(macOS 26.0, *) { return SystemLanguageModel.default.availability == .available }
+        if #available(macOS 26.0, *) {
+            if MaxProvider.external { return MaxProvider.selected.executable != nil }
+            return SystemLanguageModel.default.availability == .available
+        }
         #endif
         return false
     }
@@ -218,6 +227,11 @@ final class ResponsiveTitles {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             guard modelAvailable else { return nil }
+            if MaxProvider.external {
+                let prompt = ResponsiveTitle.prompt(title: title, characters: characters)
+                let answer = try? await MaxProvider.answer(ResponsiveTitleAnswer.self, ResponsiveTitle.instructions, prompt)
+                return answer?.title
+            }
             let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
             let session = LanguageModelSession(model: model, instructions: ResponsiveTitle.instructions)
             do {
