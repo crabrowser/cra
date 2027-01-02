@@ -288,6 +288,7 @@ extension LittleWindowController {
         // Leave on "Leave site?", or a page with nothing to ask (#944): the window goes with it below.
         closeQuestion?.pageClosed()
         self.browser = nil
+        signIn?.cancel("its page closed")
         dropPermissionRequests(.tabGone)
         clearDevTools()
         if let pendingHandoff = handoff {

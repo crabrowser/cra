@@ -32,6 +32,8 @@ final class LittleWindowState {
     var profileID: UUID?
     /// The tab container the page loads in (#1535): its tab's, or its opener's; nil for none.
     var containerID: UUID?
+    /// Another app waits for this page's sign-in (#3330): no "Open in", and the address can't be edited.
+    var isAppSignIn = false
     var popupOpen = false
     /// Pointer hover, tracked by AppKit (SwiftUI's onHover sleeps while the
     /// Chrome page window, a child, is the key window).
@@ -211,6 +213,8 @@ final class LittleWindowController: NSWindowController, NSWindowDelegate, @preco
         HiddenPageFocusMemory.shared.pulseHiddenView(v)
     }
     var handoff: AgentHandoffSession?
+    /// The sign-in another app waits for (#3330, AppSignIns). The window is that sign-in's alone: closing it cancels it.
+    var signIn: AppSignInSession? { didSet { state.isAppSignIn = signIn != nil } }
     private(set) var isHandoff = false
     /// The page (a video) is in element fullscreen; the shell drops the bar for it.
     var pageFullscreen = false { didSet { shell.pageFullscreen = pageFullscreen } }
@@ -1194,7 +1198,7 @@ final class LittleWindowController: NSWindowController, NSWindowDelegate, @preco
     /// live browser goes with it, so history, scroll position and logins stay.
     /// A locked space is unlocked first (#2850); refused, the page stays here.
     func promote(to spaceID: UUID?) {
-        guard let b = browser, hasPage else { return }
+        guard let b = browser, hasPage, signIn == nil else { return }
         let space = promoteSpace(spaceID)
         if !isIncognito, store.isLocked(space: space) {
             app.unlockSpace(space) { [weak self] in self?.promote(to: spaceID) }

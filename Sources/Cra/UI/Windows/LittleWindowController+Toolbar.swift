@@ -325,7 +325,8 @@ extension LittleWindowController {
     // MARK: Command bar (Arc: clicking the pill or ⌘L opens the command bar in the window)
 
     func openCommandBar() {
-        guard let window else { return }
+        // Another app's sign-in shows its address and keeps it, as Chrome's window for one does (#3330).
+        guard let window, signIn == nil else { return }
         tooltipTimer?.invalidate(); hideTooltip()
         closeCapture()
         closePopup()

@@ -172,17 +172,18 @@ final class LittleToolbarView: NSView {
     override var isFlipped: Bool { true }
 
     private func observe() {
-        let (url, hover, popupOpen, space, spaces, profile, waiting, tones, extensions, extensionsOpen, pageBehind) = withObservationTracking {
+        let (url, hover, popupOpen, space, spaces, profile, waiting, tones, extensions, extensionsOpen, pageBehind, signIn) = withObservationTracking {
             (state.url, state.hover, state.popupOpen, store.space(state.targetSpaceID) ?? store.focusedSpace, store.spaceOrder.count,
              // Arc's shouldShowProfileIndicators: only once there is a profile besides Default.
              store.profiles.isEmpty ? nil : store.profileName(state.profileID), state.awaitsFirstResponse,
-             state.chromeTones(store: store), state.extensionCount, state.extensionsOpen, state.canGoBack)
+             state.chromeTones(store: store), state.extensionCount, state.extensionsOpen, state.canGoBack, state.isAppSignIn)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }
         if tones != self.tones { paint(tones) }
         let chevronShown = LittleMoveMenu.showsChevron(spaces: spaces)
         if state.showsChevron != chevronShown { state.showsChevron = chevronShown }
+        openButton.isHidden = signIn
         divider.isHidden = !chevronShown
         chevronPart.isHidden = !chevronShown
         // Arc shows the host alone; a page without one (an internal page, a file) keeps its address.
@@ -269,9 +270,11 @@ final class LittleToolbarView: NSView {
         let tw = ceil(openLabel.attributedStringValue.size().width)
         let bw = ceil(badgeLabel.attributedStringValue.size().width) + 10
         let partW = 10 + tw + 6 + bw + 8
-        let openW = partW + (state.showsChevron ? 1 + LittleMetrics.chevronWidth : 0)
+        // Another app's sign-in stays in its window (#3330): no button, and the pill runs to where the button ended, so
+        // the gap between the two goes as well.
+        let openW = openButton.isHidden ? -LittleMetrics.pillGap : partW + (state.showsChevron ? 1 + LittleMetrics.chevronWidth : 0)
         if state.openButtonWidth != openW { state.openButtonWidth = openW }
-        openButton.frame = NSRect(x: w - LittleMetrics.rightMargin - openW, y: y, width: openW, height: ch)
+        openButton.frame = NSRect(x: w - LittleMetrics.rightMargin - openW, y: y, width: max(0, openW), height: ch)
         openPart.frame = NSRect(x: 0, y: 0, width: partW, height: ch)
         openLabel.frame = NSRect(x: 10 - SidebarText.inset, y: (ch - 16) / 2, width: tw + 2 * SidebarText.inset, height: 16)
         badge.frame = NSRect(x: 10 + tw + 6, y: (ch - 16) / 2, width: bw, height: 16)
@@ -373,7 +376,7 @@ final class LittleToolbarView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         if !back.isHidden, back.frame.contains(p) {
             actions.goBack()
-        } else if openButton.frame.contains(p) {
+        } else if !openButton.isHidden, openButton.frame.contains(p) {
             if !chevronPart.isHidden, chevronPart.frame.contains(openButton.convert(p, from: self)) { actions.togglePopup() }
             else if !state.url.isEmpty { actions.promote(nil) }
         } else if pill.frame.contains(p) {

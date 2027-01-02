@@ -5,7 +5,7 @@ import AppKit
 /// didn't ask for (1 Jan 2027). Such a link goes on to the installed Cra. Only a scripted test copy does any of this.
 @MainActor
 enum TestCopyLinks {
-    private static let isTestCopy = HitchMonitor.background && LaunchControl.current.hooks
+    static let isTestCopy = HitchMonitor.background && LaunchControl.current.hooks
         && ProcessInfo.processInfo.environment["CRA_COMMAND_FILE"]?.isEmpty == false
 
     /// Whether the links were not for this Cra. `trying` (`cra://debug?linkFromAnotherApp=`): says so and opens nothing.

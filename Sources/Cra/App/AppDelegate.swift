@@ -182,6 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // can outlast the second look, so the windows look once more when the swipe has ended (#2394).
         PictureInPictureChrome.shared.spaceChanged = { [unowned self] in mainWindows.forEach { $0.comeHomeIfBackInSight() } }
         installURLEventHandler()
+        if HeadlessLaunch.enablesDesktopServices(headless: isHeadless) { AppSignIns.shared.install(app: self) }
         observeFrontmostApp()
         PerfEngine.install(app: self)
         CrashedPageView.install()
@@ -316,7 +317,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // NSApplicationLaunchIsDefaultLaunchKey isn't used: it is false for any start without
         // LaunchServices, a plain one too.
         let launch = LaunchStart.launch(firstRun: needsOnboarding, automaticUpdate: SoftwareUpdater.shared.launchedByAutoUpdate,
-                                        withLinks: !pendingURLs.isEmpty,
+                                        withLinks: !pendingURLs.isEmpty || AppSignIns.shared.hasWaiting,
                                         byWebApp: WebAppLaunch.startedByLauncher(arguments: CommandLine.arguments),
                                         headless: isHeadless)
         // A web app's launcher started Cra to run its app (#2072): only the app's window comes up, as with Safari's and
@@ -648,6 +649,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         pendingURLs = []
         if !isHeadless {
             for u in urls { openExternalURL(u) }
+            AppSignIns.shared.cameUp()
         }
         Perf.phase("windowsShown")
     }
@@ -1663,6 +1665,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ExtensionHotReloadService.stopSharedIfActive()
         // Little Windows are not in the sidebar; keep their pages in the Library.
         for w in littleWindows { w.archivePage() }
+        AppSignIns.shared.cancelAll()
         for w in mainWindows { w.saveFrameNow() }
         quitSave = store.saveAll(after: quitSave)
         PageWatchService.shared.flush()
@@ -1873,7 +1876,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    func openExternalURL(_ url: String) {
+    /// `signIn`: the page another app waits for (#3330), always in a Little Window of its own, on the profile a link to it gets.
+    func openExternalURL(_ url: String, signIn: AppSignInSession? = nil) {
         linkAwaited?.cancel()
         // A Little Window says so itself, once it is up (putBrowserWindowsBackOnceShown).
         var inLittleWindow = false
@@ -1925,6 +1929,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // ("Links from other apps open in Little Arc"). A locked space would hide the page: a Little Window shows it (#2850).
         let destination = store.settings.destination(forExternalURL: url)
             .outsideLock(inUse: main.focusedSpaceID, exists: { store.space($0) != nil }, isLocked: { store.isLocked(space: $0) })
+        if let signIn {
+            inLittleWindow = true
+            var space: UUID?
+            switch destination {
+            case .littleWindow(let id): space = id
+            case .space(let id): space = id
+            case .mostRecentSpace: break
+            }
+            openLittleWindow(url: url, space: openableSpace(space), fromOtherApp: true).signIn = signIn
+            return
+        }
         if case .littleWindow = destination {} else { putWindowsBackInStrip(inFront: true) }
         switch destination {
         case .littleWindow(let space):

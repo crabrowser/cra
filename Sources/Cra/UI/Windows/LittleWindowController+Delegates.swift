@@ -38,7 +38,7 @@ extension LittleWindowController {
     func windowShouldZoom(_ sender: NSWindow, toFrame newFrame: NSRect) -> Bool {
         guard sender === window else { return true }
         let fullScreen = promoteTargetWindow()?.window?.styleMask.contains(.fullScreen) == true
-        guard LittleWindowGreenButton.movesPage(hasPage: hasPage, isPeek: isPeek, browserWindowInFullScreen: fullScreen) else { return true }
+        guard LittleWindowGreenButton.movesPage(hasPage: hasPage && signIn == nil, isPeek: isPeek, browserWindowInFullScreen: fullScreen) else { return true }
         CraLog.note("little window: green button moves it into the full-screen browser window")
         DispatchQueue.main.async { [weak self] in self?.promote(to: nil) }
         return false
@@ -61,6 +61,7 @@ extension LittleWindowController {
         guard (notification.object as? NSWindow) === window else { return }
         if sizeSettles != nil { rememberSize() }  // closed right after it was tiled
         fullScreenHost = nil  // closed in its video's full screen, macOS can still report it leaving: it stays closed
+        signIn?.cancel("its window closed")
         handBackFocus()  // closes that skip windowShouldClose: the page's own window.close()
         browser?.endCaptureFreeze()
         closeCapture()

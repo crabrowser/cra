@@ -174,6 +174,16 @@ extension AppDelegate {
         // externalURL=<url>: a link as another app hands it over (Air Traffic Control, #258);
         // the installed Cra would get one sent with `open`.
         if let url = dict["externalURL"] { openExternalURL(url); return true }
+        // appSignIn=<url>&callback=<scheme>[&private=1]: another app's sign-in as macOS hands it over (#3330), its answer a
+        // log line. appSignInGone=1: the app stopped waiting for the newest one.
+        if let url = dict["appSignIn"] {
+            AppSignIns.shared.begin(DebugAppSignIn(id: UUID(), details: .init(url: url, callbackScheme: dict["callback"], isPrivate: dict["private"] == "1")))
+            return true
+        }
+        if dict["appSignInGone"] != nil {
+            if let id = littleWindows.last(where: { $0.signIn != nil })?.signIn?.request.id { AppSignIns.shared.cancel(id) }
+            return true
+        }
         // appLinkOwnedByCra=<scheme>: Cra stands as the Mac's app for it (#821; AppLinkPrompt).
         if let scheme = dict["appLinkOwnedByCra"] {
             AppLinkPrompt.debugSchemesOwnedByCra = scheme.isEmpty ? [] : [scheme.lowercased()]

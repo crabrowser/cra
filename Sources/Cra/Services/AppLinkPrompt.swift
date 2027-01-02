@@ -120,6 +120,8 @@ enum AppLinkPrompt {
     /// refused) and must not load or open a tab. Without a click (`userGesture`) nothing opens.
     @discardableResult
     static func handle(_ url: String, from browser: CraBrowser, userGesture: Bool) -> Bool {
+        // The answer another app's sign-in waits for (#3330).
+        if AppSignIns.shared.takes(url, from: browser) { return true }
         // The gallery's Open in Cra, clicked in Cra itself: no "Open Cra?" first, straight to the
         // question about the boost. Without a click nothing is asked.
         if BoostInstall.isBoostLink(url) {

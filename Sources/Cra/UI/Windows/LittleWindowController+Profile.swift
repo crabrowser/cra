@@ -248,8 +248,8 @@ extension LittleWindowController {
 
     /// Archive the page to the Library (Arc keeps closed Little Arcs there too).
     func archivePage() {
-        // A Peek is a look at a link, not a page to keep. Agent handoff pages stay out of the user's Library too.
-        guard hasPage, !promoted, !isPeek, !isHandoff else { return }
+        // A Peek is a look at a link, not a page to keep, and another app's sign-in is over with its window (#3330). Agent handoff pages stay out of the user's Library too.
+        guard hasPage, !promoted, !isPeek, !isHandoff, signIn == nil else { return }
         store.archiveLittleWindowPage(url: currentURL, title: browser?.currentTitle ?? state.title, profile: state.profileID,
                                       origin: originSpaceID)
         if let favicon, let key = FaviconKey.key(for: currentURL) { app.favicons.store(favicon, forKey: key) }
@@ -332,7 +332,7 @@ extension LittleWindowController {
             expandsIntoTab = isPeek  // ⌘O on a Peek is its Expand
             promote(to: nil)
         // Arc's Show Little Arc "Open In" Menu (⇧⌘O): the ⌄ button's list of spaces.
-        case "littleWindowOpenInMenu": if hasPage, !isPeek { togglePopup() }
+        case "littleWindowOpenInMenu": if hasPage, !isPeek, signIn == nil { togglePopup() }
         // Move Tab to Space N (⌃⌘N, #86) sends the page there, as the spaces popup does (#92).
         case let id where id.hasPrefix("moveTabToSpace"):
             if let n = Int(id.dropFirst(14)), n >= 1, n <= store.spaceOrder.count { promote(to: store.spaceOrder[n - 1]) }

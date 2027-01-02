@@ -135,6 +135,14 @@
 	<array>
 		<string>NSUserActivityTypeBrowsingWeb</string>
 	</array>
+	<!-- Other apps' sign-ins (ASWebAuthenticationSession) open in Cra when it is the default browser (#3330, AppSignIns).
+	     Only IsSupported: macOS then gives Safari the kinds Cra doesn't take (private ones, ones that answer on a web
+	     address, ones with headers). Declare a kind only together with the code that takes it. -->
+	<key>ASWebAuthenticationSessionWebBrowserSupportCapabilities</key>
+	<dict>
+		<key>IsSupported</key>
+		<true/>
+	</dict>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
