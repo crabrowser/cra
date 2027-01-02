@@ -7,6 +7,48 @@ func children(_ p: pid_t) -> [pid_t] {
     let n = proc_listchildpids(p, &buf, Int32(buf.count * MemoryLayout<pid_t>.size))
     return n > 0 ? Array(buf.prefix(Int(n))) : []
 }
+// Some Chromium helpers share an executable. Only read argv for those, up to argc (before the environment).
+func chromiumType(_ pid: pid_t) -> String? {
+    var mib = [CTL_KERN, KERN_PROCARGS2, pid]
+    var size = 0
+    guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 0 else { return nil }
+    return withUnsafeTemporaryAllocation(byteCount: size, alignment: MemoryLayout<Int32>.alignment) { bytes in
+        guard sysctl(&mib, 3, bytes.baseAddress, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
+        let argc = Int(bytes.load(as: Int32.self))
+        let fields = bytes[MemoryLayout<Int32>.size..<size]
+        guard argc > 0, let end = fields.firstIndex(of: 0) else { return nil }
+        var args = fields[end...].drop(while: { $0 == 0 })
+        let prefix = "--type=".utf8
+        for _ in 0..<argc {
+            guard let zero = args.firstIndex(of: 0) else { break }
+            let arg = args[..<zero]
+            if arg.starts(with: prefix) { return String(decoding: arg.dropFirst(prefix.count), as: UTF8.self) }
+            args = args[(zero + 1)...]
+        }
+        return nil
+    }
+}
+
+func kind(_ pid: pid_t, root: pid_t) -> String {
+    var path = [CChar](repeating: 0, count: 4096)
+    proc_pidpath(pid, &path, 4096)
+    let name = String(cString: path).split(separator: "/").last ?? "?"
+    // Cra Helper (Renderer) and Cra Helper (Aperitif Renderer) already say what they do.
+    if name.hasSuffix("(Renderer)") || name.hasSuffix(" Renderer)") { return "renderer" }
+    if name.hasSuffix("(GPU)") || name.hasSuffix(" GPU)") { return "gpu" }
+    if name.hasSuffix("(Plugin)") { return "plugin" }
+    if name == "Cra Helper" || name.hasPrefix("Cra Helper (") {
+        switch chromiumType(pid) {
+        case "gpu-process": return "gpu"
+        case "renderer": return "renderer"
+        default: return "utility"
+        }
+    }
+    // The root can be Cra, CraDev or CraEngine. procs.sh also runs fp --self on individual helpers.
+    return pid == root ? "browser" : "other:" + name
+}
+
+
 let root = pid_t(CommandLine.arguments[1])!
 var all = [root]; var i = 0
 if !CommandLine.arguments.contains("--self") { while i < all.count { all += children(all[i]); i += 1 } }
@@ -20,9 +62,7 @@ for p in all {
     guard r == 0 else { continue }
     fp += ri.ri_phys_footprint; cpu += ri.ri_user_time + ri.ri_system_time; wk += ri.ri_pkg_idle_wkups + ri.ri_interrupt_wkups; wrote += ri.ri_diskio_byteswritten; energy += ri.ri_energy_nj
     each[String(p)] = [ri.ri_user_time + ri.ri_system_time, ri.ri_pkg_idle_wkups + ri.ri_interrupt_wkups, ri.ri_diskio_byteswritten, ri.ri_energy_nj]
-    var path = [CChar](repeating: 0, count: 4096); proc_pidpath(p, &path, 4096)
-    let n = String(cString: path)
-    let k = n.contains("(Renderer)") ? "renderer" : n.contains("(GPU)") ? "gpu" : n.contains("(Plugin)") ? "plugin" : n.hasSuffix("MacOS/Cra") ? "browser" : n.contains("Cra Helper.app") ? "utility" : "other:" + (n.split(separator: "/").last.map(String.init) ?? "?")
+    let k = kind(p, root: root)
     kinds[k, default: 0] += ri.ri_phys_footprint
     kcpu[k, default: 0] += ri.ri_user_time + ri.ri_system_time
     kwk[k, default: 0] += ri.ri_pkg_idle_wkups + ri.ri_interrupt_wkups
