@@ -6,5 +6,5 @@ cra://open?url=${PAGE}?n=one
 expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
 until-log cra://debug?groupRows=ready group rows ready: .*Fixture one d0$
 cra://debug?tabMenu=1&label=default
-expect-log tab menu default: .*Move to Folder ▸\|──\|Unload Tab
+expect-log tab menu default: .*Move to ▸\|──\|Unload Tab
 reject-log tab menu default: .*New Header

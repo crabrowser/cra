@@ -16,7 +16,7 @@ expect-log tab menu cards: .*New Group with Tab
 reject-log tab menu cards: .*New Header
 cra://debug?folderCardsOn=0
 cra://debug?tabMenu=2&label=cancel&run=New Header with 1 Item
-expect-log tab menu cancel: .*Move to Folder ▸\|New Header with 1 Item\|──
+expect-log tab menu cancel: .*Move to ▸\|New Header with 1 Item\|──
 cra://debug?dialogField=single
 expect-log dialog field single: New Tab Header input=
 cra://debug?answerDialog=Cancel

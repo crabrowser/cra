@@ -18,7 +18,7 @@ expect-log row container boxed: Work bar=#FF9F00 folder=container Work$
 cra://debug?cdp=Runtime.evaluate&params={"expression":"document.cookie='who=work; path=/';'work cookie: ['+document.cookie+']'"}
 expect-log work cookie: \[who=work\]
 cra://debug?tabMenu=1&label=home
-expect-log tab menu home: .*\|Move to Container ▸\|
+expect-log tab menu home Move to: Space ▸\|Folder ▸\|Container ▸$
 cra://debug?containerSpaces=start
 expect-log container spaces start: Home profile=Default offers=1 containerTabs=1 \| Acme profile=Acme offers=1 containerTabs=0$
 # Air Traffic Control sends the Work tab's link to Acme: it loads in Acme's profile, not in Work.
@@ -32,7 +32,8 @@ cra://debug?cdp=Runtime.evaluate&params={"expression":"'routed cookie: ['+docume
 expect-log routed cookie: \[\]
 # Acme's tab menu has Move to Container dimmed, with why under it (Macstein23, 18 Dec), and nothing puts its tab in one.
 cra://debug?tabMenu=1&label=acme
-expect-log tab menu acme: .*\|Duplicate\|Move to ▸\|Move to Container ▸\|Move to Folder ▸\|
+expect-log tab menu acme: .*\|Duplicate\|Move to ▸\|
+expect-log tab menu acme Move to: Space ▸\|Folder ▸\|Container ▸$
 cra://debug?rowContainer=refused&row=n=routed&move=Work
 expect-log row container refused: none bar=none folder=Profile [0-9A-F-]+$
 cra://debug?containerSpaces=routed

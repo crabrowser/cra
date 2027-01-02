@@ -505,10 +505,10 @@ public enum TabGroupEdits {
         return group.id
     }
 
-    /// The submenu of a tab's menu that lists the folders of its space (discussion #987; Arc's tab menu has none): Move to
-    /// Folder, and on cards Move to Group, as cards draw each folder it lists as a group (`containerName`).
+    /// The submenu of a tab's menu that lists the folders of its space (discussion #987; Arc's tab menu has none):
+    /// Folder, and on cards Group, as cards draw each folder it lists as a group (`containerName`).
     public static func moveToRow(cards: Bool) -> String {
-        cards ? L10n.tr("Move to Group") : L10n.tr("Move to Folder")
+        cards ? L10n.tr("Group") : L10n.tr("Folder")
     }
 
     /// The last row of that submenu, which makes a folder at the top of Pinned with the tab in it, its name ready to

@@ -9,7 +9,7 @@ cra://debug?spacesMenuChange=add&title=Plain
 cra://debug?menuRows=Spaces&icons=visible&label=choices
 expect-log menu rows choices: .*\|\[icon\]Dev\|\[icon\]Home\|Plain\|
 cra://debug?tabMenu=1&label=choices&icons=1
-expect-log tab menu choices Move to: .*\|\[icon\]Dev\|\[icon\]Home\|Plain\|──\|New Space…$
+expect-log tab menu choices Move to Space: .*\|\[icon\]Dev\|\[icon\]Home\|Plain\|──\|New Space…$
 cra://commandbar
 cra://commandbar?query=dev
 wait 1

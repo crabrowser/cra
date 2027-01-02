@@ -26,12 +26,11 @@ expect-log folder menu pinned: Open All in New Tabs\|──\|Change Icon…\|Ren
 cra://debug?folderMenu=3&label=today
 expect-log folder menu today: Colors [^|]*ring=red x=red\|──\|Rename…\|Change Icon…\|──\|Pin\|──\|New Tab in Group\|New Group\|──\|.*\|Share Group…[^|]*\|Move to ▸\|──\|Close$
 cra://debug?tabMenu=3&label=mail
-expect-log tab menu mail: .*\|Move to Folder ▸\|
+expect-log tab menu mail Move to: Space ▸\|Folder ▸\|Container ▸$
 reject-log tab menu mail: .*Group
 cra://debug?tabMenu=6&label=loose
-expect-log tab menu loose: .*\|New Group with Tab\|Move to Group ▸\|
+expect-log tab menu loose Move to: Space ▸\|Group ▸\|Container ▸$
 expect-log tab menu loose Move to Group: Project\|Docs\|Trip$
-reject-log tab menu loose: .*Move to Folder
 # Several picked: a folder of pinned tabs only, a group once one is in Today.
 cra://debug?pickedMenu=3&label=all-pinned
 expect-log picked menu all-pinned: .*\|New Folder with 3 Items\|

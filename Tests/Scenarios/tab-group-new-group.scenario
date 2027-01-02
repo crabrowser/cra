@@ -1,6 +1,5 @@
-# Settings ▸ Tabs ▸ "Open folders on cards" (after Dia 1.58): a person makes a group from a tab. Off, the tab menu is Arc's,
-# from Duplicate to Move to Folder. On, it has Dia's New Group with Tab and Move to Group ▸ after Duplicate, and no Move to
-# Folder ▸: New Group with Tab on Beta puts Group 1 in Beta's place, holding it, its name open for typing; Escape keeps the
+# With Open folders on cards, New Group with Tab follows Duplicate and Move to lists Group in place of Folder.
+# New Group with Tab on Beta puts Group 1 in Beta's place, holding it, its name open for typing; Escape keeps the
 # name, and the group stays with one tab through a later change, which would take a ⌘-click group away. Move to Group ▸
 # lists Project, then Group 1, and moves Gamma to Group 1's end. Group 1, below the line, shows ✕ under the pointer and its
 # menu ends in Close; the pinned folder Project shows no ✕ and its menu ends in Delete. Group 1's ✕ archives Beta and
@@ -16,14 +15,14 @@ wait 3
 # Cards off: Arc's menus, as before. Listed: Overview, then Today's Alpha, Beta and Gamma. The tabs are fixture pages
 # that load, so the tab that ⇧⌘T opens keeps its name.
 cra://debug?tabMenu=2&label=off
-expect-log tab menu off: .*\|Duplicate\|Move to ▸\|Move to Container ▸\|Move to Folder ▸\|──\|Unload Tab( \(off\))?\|Archive Tab
+expect-log tab menu off: .*\|Duplicate\|Move to ▸\|──\|Unload Tab( \(off\))?\|Archive Tab
 
 cra://debug?folderCardsOn=1
 wait 1
 
 # New Group with Tab on Beta: Group 1 in its place in Today, its name in the field, which has the keys.
 cra://debug?tabMenu=3&label=new&run=New Group with Tab
-expect-log tab menu new: .*\|Duplicate\|New Group with Tab\|Move to Group ▸\|Move to ▸\|Move to Container ▸\|──\|Unload Tab( \(off\))?\|Archive Tab
+expect-log tab menu new: .*\|Duplicate\|New Group with Tab\|Move to ▸\|──\|Unload Tab( \(off\))?\|Archive Tab
 expect-log tab menu new ran New Group with Tab: pinned: - today: n=alpha - n=gamma open: \S+$
 expect-log tab menu new renaming: Group 1$
 wait 1

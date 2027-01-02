@@ -673,13 +673,19 @@ extension MainWindowController {
                 .joined(separator: "|"))
         }
         for item in menu.items where item.submenu != nil
-            && (["Edit Pinned Page", "Move to", "Move to Folder", "Move to Group"].contains(item.title) || split) {
-            // Move to Folder's rows with their depth ("› " each) and the folder the tab is in (✓), discussion #987.
-            let rows = item.title == "Move to Folder"
-                ? item.submenu!.items.map { $0.isSeparatorItem ? "──" : String(repeating: "› ", count: $0.indentationLevel) + $0.title + ($0.state == .on ? " ✓" : "") }
-                    .joined(separator: "|")
-                : Self.menuReadout(item.submenu!, icons: icons)
-            CraLog.note("\(kind) \(label) \(item.title): \(rows)")
+            && (["Edit Pinned Page", "Move to"].contains(item.title) || split) {
+            guard let sub = item.submenu else { continue }
+            CraLog.note("\(kind) \(label) \(item.title): \(Self.menuReadout(sub, icons: icons))")
+            guard item.title == "Move to" else { continue }
+            for category in sub.items {
+                guard let targets = category.submenu else { continue }
+                // Include folder depth and the current folder's checkmark (discussion #987).
+                let rows = category.title == "Folder"
+                    ? targets.items.map { $0.isSeparatorItem ? "──" : String(repeating: "› ", count: $0.indentationLevel) + $0.title + ($0.state == .on ? " ✓" : "") }
+                        .joined(separator: "|")
+                    : Self.menuReadout(targets, icons: icons)
+                CraLog.note("\(kind) \(label) Move to \(category.title): \(rows)")
+            }
         }
         let all = menu.items + menu.items.flatMap { $0.submenu.map(flat) ?? [] }
         guard let run else { return }

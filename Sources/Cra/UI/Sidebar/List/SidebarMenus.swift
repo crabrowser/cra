@@ -197,15 +197,16 @@ enum SidebarMenus {
         }
         add(menu, action: "duplicateTab", L10n.tr("Duplicate")) { store.duplicateTab(id, window: ui.windowID) }
         let grouped = store.cards(for: id)
-        if grouped { groupItems(menu, id, list: list) }
-        moveToItems(menu, [id], list: list)
-        containerItems(menu, [id], list: list)
-        // On cards every folder is a group, and Move to Group ▸ lists each folder Move to Folder ▸ does, Today's groups
-        // too, so the menu has only Dia's Move to Group ▸.
-        if !grouped {
-            moveToFolderItems(menu, id, list: list)
-            newHeaderItem(menu, [id], list: list)
+        if grouped { newGroupItem(menu, id, list: list) }
+        let move = submenu(menu, L10n.tr("Move to"))
+        moveToItems(move, [id], list: list, title: L10n.tr("Space"))
+        if grouped {
+            groupItems(move, id, list: list)
+        } else {
+            moveToFolderItems(move, id, list: list)
         }
+        containerItems(move, [id], list: list)
+        if !grouped { newHeaderItem(menu, [id], list: list) }
         menu.addItem(.separator())
         // Not in Arc (Zen's Unload Tab; asked on X, Victor 5 Dec 2026): dimmed while the tab has no live page (TabUnload).
         add(menu, action: "unloadTab", L10n.tr("Unload Tab"), enabled: TabUnload.isEnabled(awake: ui.awakeTabIDs.contains(id))) {
@@ -257,15 +258,20 @@ enum SidebarMenus {
     }
 
     /// On Open folders on cards, after Duplicate as in Dia's tab menu: New Group with Tab, a group in the tab's place
-    /// holding it, with its name ready to type, and Move to Group ▸, the space's groups with ✓ on the tab's own
-    /// (TabGroupEdits). New Group with Tab has no key unless a person gives it one in Settings ▸ Shortcuts.
-    private static func groupItems(_ menu: NSMenu, _ id: UUID, list: SpaceListView) {
+    /// holding it, with its name ready to type (TabGroupEdits).
+    /// New Group with Tab has no key unless a person gives it one in Settings ▸ Shortcuts.
+    private static func newGroupItem(_ menu: NSMenu, _ id: UUID, list: SpaceListView) {
         let store = list.store, ui = list.ui
         add(menu, action: "newGroupWithTab", L10n.tr("New Group with Tab"), enabled: store.newGroupPlace(with: id) != nil) {
             if let group = store.newGroup(with: id) { ui.renamingID = group }
         }
+    }
+
+    /// Move to ▸ Group lists the space’s groups with ✓ on the tab’s own.
+    private static func groupItems(_ menu: NSMenu, _ id: UUID, list: SpaceListView) {
+        let store = list.store
         let groups = store.groupsToMoveTo(id)
-        let sub = submenu(menu, L10n.tr("Move to Group"))
+        let sub = submenu(menu, TabGroupEdits.moveToRow(cards: true))
         menu.items.last?.isEnabled = !groups.isEmpty
         let own = store.item(id)?.parentID
         for group in groups {
@@ -279,10 +285,8 @@ enum SidebarMenus {
         }
     }
 
-    /// Move to Container ▸ (#1535, not in Arc; Firefox's and Ardia's tab containers): No Container, then each container with
-    /// its colour, ✓ on the tab's, then New Container. The page loads again in the container's own cookies and storage.
-    /// Only in a space on Default (Discussion #1749): in a space on a profile it is dimmed with the reason under it
-    /// (SpaceContainerRule.menuRow), and incognito has none.
+    /// Move to ▸ Container lists the profile’s containers when offered (#1535, #2012).
+    /// The page reloads with the chosen container’s cookies and storage.
     private static func containerItems(_ menu: NSMenu, _ ids: [UUID], list: SpaceListView) {
         let store = list.store
         let rows = ids.map { store.containerMenuRow(item: $0) }
@@ -292,7 +296,7 @@ enum SidebarMenus {
 
     private static func offeredContainerItems(_ menu: NSMenu, _ ids: [UUID], list: SpaceListView) {
         let store = list.store
-        let sub = submenu(menu, L10n.tr("Move to Container"))
+        let sub = submenu(menu, L10n.tr("Container"))
         let own = ids.first.flatMap { store.container(ofItem: $0)?.id }
         // The space's profile's containers (#2012); New Container makes one for that profile.
         let offered = ids.first.map { store.containersForMenu(item: $0) } ?? []
@@ -321,9 +325,9 @@ enum SidebarMenus {
     }
 
     /// Arc's Move to ▸: every space, ✓ on the tab's own, ──, New Space… (which takes the tabs along).
-    private static func moveToItems(_ menu: NSMenu, _ ids: [UUID], list: SpaceListView) {
+    private static func moveToItems(_ menu: NSMenu, _ ids: [UUID], list: SpaceListView, title: String = L10n.tr("Move to")) {
         let store = list.store, ui = list.ui, actions = list.actions
-        let sub = submenu(menu, L10n.tr("Move to"))
+        let sub = submenu(menu, title)
         let own = ids.first.flatMap { store.spaceID(ofItem: $0) }
         for s in store.orderedSpaces {
             MenuItems.add(sub, space: s, on: s.id == own) {
@@ -349,10 +353,10 @@ enum SidebarMenus {
         }
     }
 
-    /// Move to Folder ▸ on a tab (discussion #987, Victor's call, 1 Dec 2026; Arc's tab menu only had Move to for
+    /// Move to ▸ Folder on a tab (discussion #987, Victor's call, 1 Dec 2026; Arc's tab menu only had Move to for
     /// spaces, Zen's has this): the folders of the tab's space, each nested one indented under its parent
     /// (FolderMoveTarget.menu), the one it's in ticked, then New Folder with the tab in it, named in place
-    /// (TabGroupEdits.moveToRow). On cards Move to Group ▸ (groupItems) takes its place.
+    /// (TabGroupEdits.moveToRow). On cards Move to ▸ Group (groupItems) takes its place.
     private static func moveToFolderItems(_ menu: NSMenu, _ id: UUID, list: SpaceListView) {
         let store = list.store, ui = list.ui, cards = store.cards(for: id)
         guard let space = store.spaceID(ofItem: id).flatMap(store.space) else { return }

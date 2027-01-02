@@ -16,7 +16,7 @@ wait 0.5
 cra://debug?spaceMenu=off
 expect-log space menu off: .*Set Profile ▸\|Engines ▸\|
 cra://debug?tabMenu=1&label=off
-expect-log tab menu off: .*\|Move to ▸\|Move to Folder ▸\|
+expect-log tab menu off Move to: Space ▸\|Folder ▸$
 cra://debug?spaceContainer=?
 expect-log space container Home: none$
 # A tab from nothing opens in no container, the space's default unused.
@@ -30,7 +30,7 @@ wait 3
 cra://debug?rowContainer=boxed&row=n=fresh
 expect-log row container boxed: Work bar=#FF9F00 folder=container Work$
 cra://debug?tabMenu=1&label=boxed
-expect-log tab menu boxed: .*\|Move to Container ▸\|
+expect-log tab menu boxed Move to: Space ▸\|Folder ▸\|Container ▸$
 # On again: the menus and the space's default container are back.
 cra://debug?tabContainersEnabled=1
 wait 0.5

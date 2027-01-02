@@ -201,8 +201,8 @@
   {"name": "edge 2", "in": {"cards":true}, "out": "New Group"}
 ]},
 {"id": "TabGroupEdits.moveToRow(cards:)", "takes": [["cards", "Bool"]], "gives": "String", "cases": [
-  {"name": "edge 1", "in": {"cards":false}, "out": "Move to Folder"},
-  {"name": "edge 2", "in": {"cards":true}, "out": "Move to Group"}
+  {"name": "edge 1", "in": {"cards":false}, "out": "Folder"},
+  {"name": "edge 2", "in": {"cards":true}, "out": "Group"}
 ]},
 {"id": "TabGroupEdits.newFolderIndex(inPinnedOf:atTop:)", "takes": [["count", "Int"], ["atTop", "Bool"]], "gives": "Int", "cases": [
   {"name": "edge 1", "in": {"atTop":false,"count":199}, "out": 199},
